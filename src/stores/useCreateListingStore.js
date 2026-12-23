@@ -1,3 +1,4 @@
+import { listingFields } from "../lib/listingFields";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 import useAuthStore from "./useAuthStore";
@@ -206,6 +207,7 @@ const useCreateListingStore = create((set, get) => ({
     set((state) => ({
       formData: {
         ...state.formData,
+        ...(field === "game_id" && value !== state.formData.game_id ? {category_id:""} : {}),
         [field]: value,
       },
     })),
@@ -327,17 +329,20 @@ const useCreateListingStore = create((set, get) => ({
     return data || [];
   },
 
-  fetchCategories: async (gameId) => {
+  fetchCategories: async (gameId, signal) => {
     if (!gameId) {
       set({ categories: [] });
       return [];
     }
 
-    const { data, error } = await supabase
+    const request = supabase
       .from("listing_categories")
       .select("*")
       .eq("game_id", gameId)
       .order("type", { ascending: true });
+    if (signal) request.abortSignal(signal);
+    const { data, error } = await request;
+    if (signal?.aborted || (!signal && gameId !== get().formData.game_id)) return [];
 
     if (error) {
       toast.error("Could not load game categories");
@@ -358,12 +363,12 @@ const useCreateListingStore = create((set, get) => ({
       return false;
     }
 
-    if (currentStep === 2 && !formData.category_id) {
+    if (currentStep >= 2 && (!category || category.game_id !== formData.game_id)) {
       toast.error("Please select a category");
       return false;
     }
 
-    if (currentStep === 3) {
+    if (currentStep >= 3) {
       if (!formData.title.trim()) {
         toast.error("Listing title is required");
         return false;
@@ -470,7 +475,7 @@ const useCreateListingStore = create((set, get) => ({
     return true;
   },
 
-  loadListing: async (listingId, mode = "edit") => {
+  loadListing: async (listingId, mode = "edit", signal) => {
     const user = useAuthStore.getState().user;
     if (!user || !listingId)
       return { success: false, error: "Missing listing info" };
@@ -479,14 +484,17 @@ const useCreateListingStore = create((set, get) => ({
     try {
       const { data: listing, error } = await supabase
         .from("listings")
-        .select(`*, images:listing_images(id, url, is_cover, sort_order)`)
+        .select(`${listingFields}, images:listing_images(id, url, is_cover, sort_order)`)
         .eq("id", listingId)
         .eq("seller_id", user.id)
         .single();
 
       if (error || !listing) throw new Error("Listing not found");
 
-      await get().fetchCategories(listing.game_id);
+      if (signal?.aborted) return { success: false };
+      const categories = await get().fetchCategories(listing.game_id, signal);
+      if (signal?.aborted) return { success: false };
+      if (!categories.some(c => c.id === listing.category_id)) throw new Error("Category unavailable");
 
       const existingImages = [...(listing.images || [])]
         .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
@@ -555,6 +563,7 @@ const useCreateListingStore = create((set, get) => ({
 
       return { success: true };
     } catch (err) {
+      if (signal?.aborted) return { success: false };
       console.error("Load listing error:", err);
       set({ loadingListing: false });
       return { success: false, error: err.message };
@@ -603,7 +612,6 @@ const useCreateListingStore = create((set, get) => ({
         ...payload,
         seller_id: user.id,
         status: "active",
-        approval_status: "approved",
       })
       .select("id")
       .single();
@@ -626,7 +634,8 @@ const useCreateListingStore = create((set, get) => ({
         is_cover: index === 0,
         sort_order: index,
       }));
-      await supabase.from("listing_images").insert(imageRecords);
+      const { error: imageError } = await supabase.from("listing_images").insert(imageRecords);
+      if (imageError) toast.error("Listing saved without images. Edit the listing to retry.");
     }
 
     return listing;
@@ -644,6 +653,7 @@ const useCreateListingStore = create((set, get) => ({
         updated_at: new Date().toISOString(),
       })
       .eq("id", editingListingId)
+      .neq("status", "sold")
       .eq("seller_id", user.id)
       .select("id")
       .single();
@@ -682,7 +692,8 @@ const useCreateListingStore = create((set, get) => ({
         is_cover: startingIndex === 0 && idx === 0,
         sort_order: startingIndex + idx,
       }));
-      await supabase.from("listing_images").insert(newImages);
+      const { error: imageError } = await supabase.from("listing_images").insert(newImages);
+      if (imageError) toast.error("Listing updated, but new images could not be saved.");
     }
 
     return listing;
@@ -690,7 +701,8 @@ const useCreateListingStore = create((set, get) => ({
 
   submitListing: async () => {
     const user = useAuthStore.getState().user;
-    const { editorMode, formData } = get();
+    const { editorMode, loading } = get();
+    if (loading || !get().validateCurrentStep()) return { success: false };
 
     if (!user) {
       toast.error("Please sign in again");
@@ -721,6 +733,22 @@ const useCreateListingStore = create((set, get) => ({
       set({ loading: false });
       return { success: false, error: err.message };
     }
+  },
+
+  restoreDraft: async (draft, signal) => {
+    const games = get().games;
+    if (!games.some(g => g.id === draft?.game_id)) return false;
+    const categories = await get().fetchCategories(draft.game_id, signal);
+    if (signal.aborted || !categories.some(c => c.id === draft.category_id)) return false;
+    const formData = createEmptyForm();
+    for (const field of Object.keys(formData)) {
+      if (field !== "images" && typeof formData[field] === typeof draft[field] && draft[field] !== null) {
+        formData[field] = draft[field];
+      }
+    }
+    if (!Array.isArray(formData.amount_options)) return false;
+    set({ currentStep: 3, formData });
+    return true;
   },
 
   reset: () => {

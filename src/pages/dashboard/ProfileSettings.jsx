@@ -1,21 +1,14 @@
+import AccountSecurity from "../../components/auth/AccountSecurity";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   HiOutlineUser,
-  HiOutlineMail,
-  HiOutlineCamera,
-  HiOutlineLockClosed,
-  HiOutlineShieldCheck,
-  HiOutlineBell,
-  HiOutlineLogout,
   HiOutlinePencil,
   HiOutlineCheck,
   HiOutlineX,
   HiOutlineEye,
   HiOutlineEyeOff,
-  HiOutlineDeviceMobile,
   HiOutlineKey,
-  HiOutlineGlobe,
 } from "react-icons/hi";
 import useAuthStore from "../../stores/useAuthStore";
 import GlassCard from "../../components/ui/GlassCard";
@@ -64,10 +57,8 @@ const emailNotifications = [
 ];
 
 export default function ProfileSettings() {
-  const { profile, updateProfile, signOut } = useAuthStore();
-  const [username, setUsername] = useState(profile?.username || "");
+  const { profile, updateProfile } = useAuthStore();
   const [bio, setBio] = useState(profile?.bio || "");
-  const [saving, setSaving] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
 
   // Username edit mode
@@ -76,14 +67,10 @@ export default function ProfileSettings() {
 
   // Password change
   const [showPasswordForm, setShowPasswordForm] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPasswords, setShowPasswords] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
-
-  // 2FA
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
 
   // Notifications
   const [notifications, setNotifications] = useState(
@@ -119,23 +106,8 @@ export default function ProfileSettings() {
     } else {
       toast.success("Password changed successfully!");
       setShowPasswordForm(false);
-      setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-    }
-  };
-
-  const handleLogoutAll = async () => {
-    if (
-      !confirm("This will log you out from all devices and browsers. Continue?")
-    )
-      return;
-    const { error } = await supabase.auth.signOut({ scope: "global" });
-    if (error) {
-      toast.error("Failed to logout");
-    } else {
-      toast.success("Logged out from all sessions");
-      signOut();
     }
   };
 
@@ -175,8 +147,7 @@ export default function ProfileSettings() {
                 <p className="text-sm text-text-secondary">Email</p>
                 <p className="text-white font-medium mt-1">{profile?.email}</p>
                 <p className="text-xs text-text-muted mt-1">
-                  This email is linked to your account. It is not visible to
-                  other users.
+                  This email is linked to your account. It is not visible to other users.
                 </p>
               </div>
             </div>
@@ -217,9 +188,7 @@ export default function ProfileSettings() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-text-secondary">Username</p>
-                  <p className="text-white font-medium mt-1">
-                    {profile?.username}
-                  </p>
+                  <p className="text-white font-medium mt-1">{profile?.username}</p>
                   <p className="text-xs text-text-muted mt-1">
                     Name that is visible to other Arcane Bazaar users.
                   </p>
@@ -241,9 +210,7 @@ export default function ProfileSettings() {
           <div className="pb-5 mb-5 border-b border-arcane-border">
             {showPasswordForm ? (
               <div className="space-y-4">
-                <h3 className="text-sm text-text-secondary font-medium">
-                  Change Password
-                </h3>
+                <h3 className="text-sm text-text-secondary font-medium">Change Password</h3>
                 <div className="space-y-3">
                   <div className="relative">
                     <HiOutlineKey className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted z-10" />
@@ -317,9 +284,7 @@ export default function ProfileSettings() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-text-secondary">Profile Picture</p>
-                <p className="text-text-muted text-xs mt-1">
-                  Must be JPEG, PNG or WebP.
-                </p>
+                <p className="text-text-muted text-xs mt-1">Must be JPEG, PNG or WebP.</p>
               </div>
               <div className="flex items-center gap-3">
                 <div className="w-14 h-14 rounded-full bg-arcane-gold flex items-center justify-center text-lg font-bold text-white overflow-hidden">
@@ -345,82 +310,14 @@ export default function ProfileSettings() {
           </div>
         </GlassCard>
 
-        {/* Security Section */}
-        <GlassCard className="p-6">
-          <h2 className="text-lg font-semibold text-white mb-6">Security</h2>
-
-          {/* Payment Lock (2FA) */}
-          <div className="pb-5 mb-5 border-b border-arcane-border">
-            <div className="flex items-center justify-between">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-arcane-purple/10 flex items-center justify-center flex-shrink-0">
-                  <HiOutlineDeviceMobile className="w-5 h-5 text-arcane-purple" />
-                </div>
-                <div>
-                  <p className="text-white font-medium text-sm">
-                    Payment Lock (2FA)
-                  </p>
-                  <p className="text-text-muted text-xs mt-1">
-                    Enable with Google Authenticator. 2FA codes will be
-                    requested for withdrawals and purchases.
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  setTwoFactorEnabled(!twoFactorEnabled);
-                  toast.success(
-                    twoFactorEnabled
-                      ? "2FA disabled"
-                      : "2FA enabled - Coming soon",
-                  );
-                }}
-                className={`relative w-12 h-7 rounded-full transition-all ${twoFactorEnabled ? "bg-success" : "bg-arcane-border"}`}
-              >
-                <div
-                  className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-all ${twoFactorEnabled ? "left-6" : "left-1"}`}
-                />
-              </button>
-            </div>
-          </div>
-
-          {/* Logout All Sessions */}
-          <div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-danger/10 flex items-center justify-center flex-shrink-0">
-                  <HiOutlineLogout className="w-5 h-5 text-danger" />
-                </div>
-                <div>
-                  <p className="text-white font-medium text-sm">
-                    Log out from all sessions
-                  </p>
-                  <p className="text-text-muted text-xs mt-1">
-                    This logs you out from all devices and browsers.
-                  </p>
-                  <p className="text-text-muted text-xs">
-                    * This action can take up to 1 hour to complete.
-                  </p>
-                </div>
-              </div>
-              <Button onClick={handleLogoutAll} variant="danger" size="sm">
-                Logout All
-              </Button>
-            </div>
-          </div>
-        </GlassCard>
+        <AccountSecurity />
 
         {/* Email Notifications */}
         <GlassCard className="p-6">
-          <h2 className="text-lg font-semibold text-white mb-6">
-            Email Notifications
-          </h2>
+          <h2 className="text-lg font-semibold text-white mb-6">Email Notifications</h2>
           <div className="space-y-4">
             {emailNotifications.map((notif) => (
-              <div
-                key={notif.id}
-                className="flex items-center justify-between py-2"
-              >
+              <div key={notif.id} className="flex items-center justify-between py-2">
                 <div>
                   <p className="text-white text-sm">{notif.label}</p>
                   <p className="text-text-muted text-xs mt-0.5">{notif.desc}</p>
@@ -442,9 +339,7 @@ export default function ProfileSettings() {
         <GlassCard className="p-6">
           <h2 className="text-lg font-semibold text-white mb-4">About You</h2>
           <div>
-            <label className="block text-sm text-text-secondary mb-2">
-              Bio
-            </label>
+            <label className="block text-sm text-text-secondary mb-2">Bio</label>
             <textarea
               value={bio}
               onChange={(e) => setBio(e.target.value)}
@@ -467,9 +362,7 @@ export default function ProfileSettings() {
         </GlassCard>
 
         {/* Avatar Picker Modal */}
-        {showAvatarPicker && (
-          <AvatarPicker onClose={() => setShowAvatarPicker(false)} />
-        )}
+        {showAvatarPicker && <AvatarPicker onClose={() => setShowAvatarPicker(false)} />}
       </motion.div>
     </>
   );

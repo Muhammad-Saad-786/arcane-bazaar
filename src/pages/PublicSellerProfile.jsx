@@ -1,30 +1,20 @@
+import { listingFields } from "../lib/listingFields";
+import ReportButton from "../components/safety/ReportButton";
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  HiOutlineShieldCheck,
-  HiOutlineStar,
-  HiOutlineClock,
-  HiOutlineChat,
-  HiOutlineSearch,
-  HiOutlineLightningBolt,
-  HiOutlineCheck,
-  HiOutlineShoppingBag,
-  HiOutlineThumbUp,
-  HiOutlineChevronRight,
-  HiOutlineBadgeCheck,
-} from "react-icons/hi";
+
+import { HiOutlineShieldCheck, HiOutlineStar, HiOutlineChat, HiOutlineSearch, HiOutlineLightningBolt, HiOutlineCheck, HiOutlineShoppingBag, HiOutlineThumbUp, HiOutlineChevronRight, HiOutlineBadgeCheck } from "react-icons/hi";
 import toast from "react-hot-toast";
 import { supabase } from "../lib/supabase";
 import useAuthStore from "../stores/useAuthStore";
-import useCurrencyStore from "../stores/useCurrencyStore";
+
 import Spinner from "../components/ui/Spinner";
 import SEO from "../components/ui/SEO";
 import ListingCard from "../components/listings/ListingCard";
 
 const sellerLevels = [
   { name: "New Merchant", min: 0, icon: "🌱", color: "text-emerald-400" },
-  { name: "Verified Merchant", min: 10, icon: "🛡️", color: "text-blue-400" },
+  { name: "Experienced Merchant", min: 10, icon: "🛡️", color: "text-blue-400" },
   { name: "Pro Trader", min: 50, icon: "💼", color: "text-purple-400" },
   { name: "Elite Merchant", min: 200, icon: "👑", color: "text-arcane-gold" },
 ];
@@ -48,8 +38,6 @@ export default function PublicSellerProfile() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("newest");
   const [instantDeliveryOnly, setInstantDeliveryOnly] = useState(false);
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
   const [reviewFilter, setReviewFilter] = useState("all"); // 'all' | 'positive' | 'negative'
 
   // Pagination State
@@ -57,83 +45,81 @@ export default function PublicSellerProfile() {
   const pageSize = 12;
 
   useEffect(() => {
+    async function fetchSellerData() {
+      try {
+        // 1. Fetch Seller Profile by Username
+        const { data: profileData, error: profileError } = await supabase
+          .from("profiles")
+          .select("id, username, avatar_url, verified_seller, total_sales, created_at")
+          .eq("username", username)
+          .single();
+
+        if (profileError || !profileData) {
+          setSeller(null);
+          setLoading(false);
+          return;
+        }
+
+        setSeller(profileData);
+
+        // 2. Fetch Seller's Active Listings
+        const { data: listingsData } = await supabase
+          .from("listings")
+          .select(
+            `
+              ${listingFields},
+              game:games!inner(id, name, slug, icon),
+              category:listing_categories!inner(id, name, slug, type),
+              seller:profiles(id, username, verified_seller, rating, avatar_url, total_sales),
+              images:listing_images(id, url, is_cover, sort_order)
+            `,
+          )
+          .eq("seller_id", profileData.id)
+          .eq("status", "active")
+          .eq("approval_status", "approved")
+          .order("created_at", { ascending: false });
+
+        const allListings = listingsData || [];
+        setListings(allListings);
+
+        // Extract unique games where seller has active offers
+        const gameMap = new Map();
+        allListings.forEach((item) => {
+          if (item.game?.slug && !gameMap.has(item.game.slug)) {
+            gameMap.set(item.game.slug, {
+              ...item.game,
+              count: allListings.filter((l) => l.game?.slug === item.game.slug)
+                .length,
+            });
+          }
+        });
+        setGamesList(Array.from(gameMap.values()));
+
+        // 3. Fetch Real Reviews using `reviewer_id`
+        const { data: reviewsData } = await supabase
+          .from("reviews")
+          .select(
+            `
+              id,
+              rating,
+              comment,
+              created_at,
+              reviewer:profiles!reviewer_id(id, username, avatar_url)
+            `,
+          )
+          .eq("seller_id", profileData.id)
+          .order("created_at", { ascending: false });
+
+        setReviews(reviewsData || []);
+        setLoading(false);
+      } catch (err) {
+        console.error("Error loading seller profile:", err);
+        setLoading(false);
+      }
+    }
     window.scrollTo(0, 0);
     fetchSellerData();
   }, [username]);
-
-  const fetchSellerData = async () => {
-    setLoading(true);
-    try {
-      // 1. Fetch Seller Profile by Username
-      const { data: profileData, error: profileError } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("username", username)
-        .single();
-
-      if (profileError || !profileData) {
-        setSeller(null);
-        setLoading(false);
-        return;
-      }
-
-      setSeller(profileData);
-
-      // 2. Fetch Seller's Active Listings
-      const { data: listingsData } = await supabase
-        .from("listings")
-        .select(
-          `
-            *,
-            game:games!inner(id, name, slug, icon),
-            category:listing_categories!inner(id, name, slug, type),
-            seller:profiles(id, username, verified_seller, rating, avatar_url, total_sales),
-            images:listing_images(id, url, is_cover, sort_order)
-          `,
-        )
-        .eq("seller_id", profileData.id)
-        .eq("status", "active")
-        .eq("approval_status", "approved")
-        .order("created_at", { ascending: false });
-
-      const allListings = listingsData || [];
-      setListings(allListings);
-
-      // Extract unique games where seller has active offers
-      const gameMap = new Map();
-      allListings.forEach((item) => {
-        if (item.game?.slug && !gameMap.has(item.game.slug)) {
-          gameMap.set(item.game.slug, {
-            ...item.game,
-            count: allListings.filter((l) => l.game?.slug === item.game.slug)
-              .length,
-          });
-        }
-      });
-      setGamesList(Array.from(gameMap.values()));
-
-      // 3. Fetch Real Reviews using `reviewer_id`
-      const { data: reviewsData } = await supabase
-        .from("reviews")
-        .select(
-          `
-            id,
-            rating,
-            comment,
-            created_at,
-            reviewer:profiles!reviewer_id(id, username, avatar_url)
-          `,
-        )
-        .eq("seller_id", profileData.id)
-        .order("created_at", { ascending: false });
-
-      setReviews(reviewsData || []);
-      setLoading(false);
-    } catch (err) {
-      console.error("Error loading seller profile:", err);
-      setLoading(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -169,9 +155,7 @@ export default function PublicSellerProfile() {
   const positivePercentage =
     totalReviews > 0
       ? ((positiveReviews / totalReviews) * 100).toFixed(0)
-      : seller.rating
-        ? (seller.rating * 20).toFixed(0)
-        : "100";
+      : null;
 
   const totalSales = seller.total_sales || 0;
   const sellerLevel =
@@ -188,8 +172,6 @@ export default function PublicSellerProfile() {
       item.delivery_type !== "instant"
     )
       return false;
-    if (minPrice && parseFloat(item.price) < parseFloat(minPrice)) return false;
-    if (maxPrice && parseFloat(item.price) > parseFloat(maxPrice)) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       return (
@@ -225,10 +207,10 @@ export default function PublicSellerProfile() {
   });
 
   return (
-    <div className="min-h-screen bg-[#121118] text-white pt-24 pb-20">
+    <div className="min-h-screen bg-[#121118] text-white pt-6 pb-20">
       <SEO
         title={`${seller.username}`}
-        description={`Browse verified gaming accounts, top-ups, and items from seller ${seller.username}.`}
+        description={`Browse gaming accounts, top-ups, and items from seller ${seller.username}.`}
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -265,7 +247,6 @@ export default function PublicSellerProfile() {
                 ) : (
                   seller.username?.charAt(0).toUpperCase()
                 )}
-                <span className="absolute bottom-1 right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-[#18171E]" />
               </div>
 
               <div>
@@ -287,19 +268,7 @@ export default function PublicSellerProfile() {
                 </div>
 
                 <p className="text-text-muted text-xs mt-1.5 flex items-center gap-2 flex-wrap">
-                  <span>
-                    Member since{" "}
-                    {new Date(
-                      seller.created_at || Date.now(),
-                    ).toLocaleDateString("en-US", {
-                      year: "numeric",
-                      month: "short",
-                    })}
-                  </span>
-                  <span>•</span>
-                  <span className="text-emerald-400 flex items-center gap-1">
-                    <HiOutlineCheck className="w-3.5 h-3.5" /> ID Verified
-                  </span>
+                  {seller.created_at && <span>Member since {new Date(seller.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short" })}</span>}
                 </p>
               </div>
             </div>
@@ -312,7 +281,7 @@ export default function PublicSellerProfile() {
                     Positive
                   </span>
                   <span className="text-base font-extrabold text-emerald-400 block">
-                    {positivePercentage}%
+                    {positivePercentage === null ? 'Unrated' : positivePercentage + '%'}
                   </span>
                 </div>
                 <div className="px-3 border-x border-[#2A2932]">
@@ -325,10 +294,10 @@ export default function PublicSellerProfile() {
                 </div>
                 <div className="px-3">
                   <span className="text-text-muted block text-[10px]">
-                    Avg Speed
+                    Reviews
                   </span>
                   <span className="text-base font-extrabold text-arcane-gold block">
-                    ~15m
+                    {totalReviews}
                   </span>
                 </div>
               </div>
@@ -337,7 +306,7 @@ export default function PublicSellerProfile() {
                 onClick={() => {
                   if (!user) {
                     toast.error("Please login to contact this seller");
-                    navigate("/login");
+                    navigate("/login", {state: { from: "/dashboard/messages?seller=" + seller.id }});
                   } else {
                     navigate(`/dashboard/messages?seller=${seller.id}`);
                   }
@@ -346,6 +315,7 @@ export default function PublicSellerProfile() {
               >
                 <HiOutlineChat className="w-4 h-4" /> Contact Seller
               </button>
+              <ReportButton kind="seller" owner={seller.id} target={seller.id} label={seller.username}/>
             </div>
           </div>
 
@@ -353,11 +323,11 @@ export default function PublicSellerProfile() {
           <div className="mt-6 pt-4 border-t border-[#2A2932]/70 flex items-center gap-6 text-xs text-text-muted flex-wrap">
             <div className="flex items-center gap-1.5">
               <HiOutlineShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>TradeShield™ 100% Escrow Protection</span>
+              <span>Order tracking</span>
             </div>
             <div className="flex items-center gap-1.5">
               <HiOutlineLightningBolt className="w-4 h-4 text-amber-400" />
-              <span>Instant & Fast Delivery Support</span>
+              <span>Check delivery times on each offer</span>
             </div>
           </div>
         </div>

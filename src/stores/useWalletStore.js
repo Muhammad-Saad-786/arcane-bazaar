@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 import useAuthStore from "./useAuthStore";
-import toast from "react-hot-toast";
 
 const useWalletStore = create((set, get) => ({
   wallet: null,
@@ -12,14 +11,15 @@ const useWalletStore = create((set, get) => ({
     const user = useAuthStore.getState().user;
     if (!user) return;
 
-    set({ loading: true });
-    const { data } = await supabase
+    set({ loading: true, wallet: null, transactions: [], error: false });
+    const { data, error } = await supabase
       .from("wallets")
       .select("*")
       .eq("user_id", user.id)
       .single();
 
-    set({ wallet: data, loading: false });
+    if (user.id !== useAuthStore.getState().user?.id) return;
+    set({ wallet: data, loading: false, error: !!error });
   },
 
   fetchTransactions: async () => {
@@ -33,7 +33,7 @@ const useWalletStore = create((set, get) => ({
       .order("created_at", { ascending: false })
       .limit(20);
 
-    set({ transactions: data || [] });
+    if (get().wallet?.id === wallet.id) set({ transactions: data || [] });
   },
 
   getBalance: () => {
@@ -41,8 +41,11 @@ const useWalletStore = create((set, get) => ({
   },
 
   formatBalance: () => {
-    const balance = get().wallet?.balance || 0;
-    return `$${balance.toFixed(2)}`;
+    if (get().loading) return "...";
+    if (!get().wallet || get().wallet.user_id !== useAuthStore.getState().user?.id)
+      return "Unavailable";
+    const balance = get().wallet.balance;
+    return `$${Number(balance).toFixed(2)}`;
   },
 }));
 

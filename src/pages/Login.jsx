@@ -13,14 +13,12 @@ import {
 import { FcGoogle } from "react-icons/fc";
 import { FaFacebook, FaDiscord } from "react-icons/fa";
 import useAuthStore from "../stores/useAuthStore";
+import { returnTo } from "../lib/returnTo";
 import Logo from "../components/shared/Logo";
 import Button from "../components/ui/Button";
 import SEO from "../components/ui/SEO";
 const loginSchema = z.object({
-  email: z
-    .string()
-    .min(1, "Email is required")
-    .email("Please enter a valid email"),
+  email: z.string().min(1, "Email is required").email("Please enter a valid email"),
   password: z
     .string()
     .min(1, "Password is required")
@@ -37,10 +35,12 @@ export default function Login() {
     signInWithFacebook,
     signInWithDiscord,
     user,
+    profile,
+    initializing,
   } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || "/";
+  const from = returnTo(location.state?.from?.pathname ?? location.state?.from);
 
   const {
     register,
@@ -51,16 +51,15 @@ export default function Login() {
   });
 
   useEffect(() => {
-    if (user) navigate(from, { replace: true });
-  }, [user]);
+    if (user && !initializing)
+      navigate(profile?.banned ? "/safety" : from, { replace: true });
+  }, [user, profile, initializing, navigate, from]);
 
   const onSubmit = async (data) => {
     setIsLoading(true);
     setLoginError("");
     const result = await signIn(data.email, data.password);
-    if (result.success) {
-      navigate(from, { replace: true });
-    } else {
+    if (!result.success) {
       setLoginError(result.error || "Invalid email or password");
     }
     setIsLoading(false);
@@ -97,7 +96,7 @@ export default function Login() {
             {/* Social Login */}
             <div className="space-y-3 mb-6">
               <button
-                onClick={signInWithGoogle}
+                onClick={() => signInWithGoogle(from)}
                 className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl bg-arcane-surface border border-arcane-border hover:border-arcane-purple/30 text-white font-medium text-sm transition-all"
               >
                 <FcGoogle className="w-5 h-5" />
@@ -105,7 +104,7 @@ export default function Login() {
               </button>
 
               <button
-                onClick={signInWithDiscord}
+                onClick={() => signInWithDiscord(from)}
                 className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl bg-[#5865F2]/10 border border-[#5865F2]/20 hover:border-[#5865F2]/40 text-white font-medium text-sm transition-all"
               >
                 <FaDiscord className="w-5 h-5 text-[#5865F2]" />
@@ -113,7 +112,7 @@ export default function Login() {
               </button>
 
               <button
-                onClick={signInWithFacebook}
+                onClick={() => signInWithFacebook(from)}
                 className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl bg-[#1877F2]/10 border border-[#1877F2]/20 hover:border-[#1877F2]/40 text-white font-medium text-sm transition-all"
               >
                 <FaFacebook className="w-5 h-5 text-[#1877F2]" />
@@ -157,9 +156,7 @@ export default function Login() {
                   />
                 </div>
                 {errors.email && (
-                  <p className="text-danger text-xs mt-1.5">
-                    {errors.email.message}
-                  </p>
+                  <p className="text-danger text-xs mt-1.5">{errors.email.message}</p>
                 )}
               </div>
 
@@ -191,9 +188,7 @@ export default function Login() {
                   </button>
                 </div>
                 {errors.password && (
-                  <p className="text-danger text-xs mt-1.5">
-                    {errors.password.message}
-                  </p>
+                  <p className="text-danger text-xs mt-1.5">{errors.password.message}</p>
                 )}
               </div>
 

@@ -18,7 +18,6 @@ import useSellerStore from "../../stores/useSellerStore";
 import GlassCard from "../../components/ui/GlassCard";
 import Spinner from "../../components/ui/Spinner";
 import Button from "../../components/ui/Button";
-import useCreateListingStore from "../../stores/useCreateListingStore";
 import useMarketplaceStore from "../../stores/useMarketplaceStore";
 import toast from "react-hot-toast";
 import emptyOrdersImage from "/public/icons/pages/empty-orders.png";
@@ -72,7 +71,7 @@ export default function ListingsManagement() {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
-  const { loadListing } = useCreateListingStore();
+
 
   // Bulk Upload State
   const [showBulkUpload, setShowBulkUpload] = useState(false);
@@ -91,18 +90,18 @@ export default function ListingsManagement() {
   // Fetch categories when selected game changes
   useEffect(() => {
     if (bulkGame) {
+      const controller = new AbortController();
       const fetchCats = async () => {
         const { supabase } = await import("../../lib/supabase");
         const { data } = await supabase
           .from("listing_categories")
           .select("*")
-          .eq("game_id", bulkGame);
+          .eq("game_id", bulkGame).abortSignal(controller.signal);
+        if (controller.signal.aborted) return;
         setBulkCategories(data || []);
       };
       fetchCats();
-    } else {
-      setBulkCategories([]);
-      setBulkCategory("");
+      return () => controller.abort();
     }
   }, [bulkGame]);
 
@@ -165,7 +164,7 @@ export default function ListingsManagement() {
         '""',
         "0",
         "0",
-        '\"[{\\"amount\\":\\"500 Diamonds\\",\\"price\\":9.50},{\\"amount\\":\\"1000 Diamonds\\",\\"price\\":18.50}]\"',
+        '"[{""amount"":""500 Diamonds"",""price"":9.50},{""amount"":""1000 Diamonds"",""price"":18.50}]"',
         '"redeem_code"',
         '"Global"',
         '"Mobile"',
@@ -467,7 +466,7 @@ export default function ListingsManagement() {
                           "bg-white/10 text-white"
                         }`}
                       >
-                        {listing.status}
+                        {listing.approval_status === 'pending' ? 'Under review' : listing.status}
                       </span>
                     </div>
                   </div>
@@ -527,7 +526,7 @@ export default function ListingsManagement() {
                           </button>
                         </>
                       )}
-                      {listing.status === "hidden" && (
+                      {listing.approval_status === "approved" && listing.status === "hidden" && (
                         <button
                           onClick={() =>
                             updateListingStatus(listing.id, "active")
@@ -546,25 +545,14 @@ export default function ListingsManagement() {
                         <HiOutlineTrash className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={async () => {
-                          const result = await loadListing(listing.id, "edit");
-                          if (result.success)
-                            navigate(`/sell?edit=${listing.id}`);
-                        }}
+                        onClick={() => navigate(`/sell?edit=${listing.id}`)}
                         className="p-1.5 cursor-pointer text-blue-400 rounded-lg hover:bg-[#1E1D24]"
                         title="Edit"
                       >
                         <HiOutlinePencil className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={async () => {
-                          const result = await loadListing(
-                            listing.id,
-                            "duplicate",
-                          );
-                          if (result.success)
-                            navigate(`/sell?duplicate=${listing.id}`);
-                        }}
+                        onClick={() => navigate(`/sell?duplicate=${listing.id}`)}
                         className="p-1.5 cursor-pointer text-purple-400 rounded-lg hover:bg-[#1E1D24]"
                         title="Duplicate"
                       >
@@ -632,6 +620,7 @@ export default function ListingsManagement() {
               <select
                 value={bulkGame}
                 onChange={(e) => {
+                  setBulkCategories([]);
                   setBulkGame(e.target.value);
                   setBulkCategory("");
                 }}

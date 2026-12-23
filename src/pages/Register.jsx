@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
@@ -68,7 +68,7 @@ const registerSchema = z.object({
 export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [password, setPassword] = useState("");
+
   const {
     signUp,
     signInWithGoogle,
@@ -81,21 +81,17 @@ export default function Register() {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(registerSchema),
   });
 
-  const watchedPassword = watch("password", "");
+  const password = useWatch({ control, name: "password", defaultValue: "" });
 
   useEffect(() => {
     if (user) navigate("/", { replace: true });
-  }, [user]);
-
-  useEffect(() => {
-    setPassword(watchedPassword);
-  }, [watchedPassword]);
+  }, [user, navigate]);
 
   const onSubmit = async (data) => {
     setIsLoading(true);

@@ -7,21 +7,14 @@ import Spinner from "../../components/ui/Spinner";
 import Button from "../../components/ui/Button";
 import SEO from "../../components/ui/SEO";
 import emptyNotificationImage from "/public/icons/pages/notifications.png";
-import {
-  HiOutlineBell,
-  HiOutlineCheck,
-  HiOutlineTrash,
-  HiOutlineExclamation,
-  HiOutlineBan,
-  HiOutlineCash,
-  HiOutlineShieldCheck,
-  HiOutlineShoppingBag,
-  HiOutlineChat,
-  HiOutlineStar,
-  HiOutlineFilter,
-} from "react-icons/hi";
+import { HiOutlineBell, HiOutlineCheck, HiOutlineTrash, HiOutlineExclamation, HiOutlineBan, HiOutlineCash, HiOutlineShieldCheck, HiOutlineShoppingBag, HiOutlineChat, HiOutlineStar } from "react-icons/hi";
 
 const typeConfig = {
+  security: {
+    icon: HiOutlineShieldCheck,
+    color: "text-amber-300",
+    bg: "bg-amber-400/10",
+  },
   warning: {
     icon: HiOutlineExclamation,
     color: "text-yellow-400",
@@ -65,6 +58,7 @@ const filterTabs = [
   { key: "all", label: "All" },
   { key: "unread", label: "Unread" },
   { key: "warning", label: "Warnings" },
+  { key: "security", label: "Security" },
   { key: "order", label: "Orders" },
 ];
 
@@ -93,7 +87,7 @@ export default function Notifications() {
     return () => {
       unsubscribeFromNotifications();
     };
-  }, [user?.id]);
+  }, [user?.id, fetchNotifications, subscribeToNotifications, unsubscribeFromNotifications]);
 
   const getTimeAgo = (date) => {
     const diff = new Date() - new Date(date);

@@ -4,13 +4,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import Navbar from "../layout/Navbar";
 import SEO from "../../components/ui/SEO";
 import {
-  HiOutlineHome,
   HiOutlineShoppingBag,
   HiOutlineHeart,
   HiOutlineMail,
   HiOutlineBell,
   HiOutlineStar,
-  HiOutlineUser,
   HiOutlineCog,
   HiOutlineMenu,
   HiOutlineX,
@@ -18,7 +16,6 @@ import {
   HiOutlineCreditCard,
   HiOutlineCurrencyDollar,
   HiOutlineTrendingUp,
-  HiOutlineViewGrid,
   HiOutlineSupport,
   HiOutlineBadgeCheck,
   HiOutlineClipboardList,
@@ -35,11 +32,7 @@ const navItems = [
   { icon: HiOutlineTrendingUp, label: "Boosting", path: "/dashboard/boosting" },
   { icon: HiOutlineStar, label: "Loyalty", path: "/dashboard/loyalty" },
   { icon: HiOutlineCreditCard, label: "Wallet", path: "/dashboard/wallet" },
-  {
-    icon: HiOutlineBadgeCheck,
-    label: "Become a Seller",
-    path: "/become-seller",
-  },
+  { icon: HiOutlineHeart, label: "Saved listings", path: "/saved" },
   { icon: HiOutlineMail, label: "Messages", path: "/dashboard/messages" },
   {
     icon: HiOutlineBell,
@@ -64,13 +57,13 @@ const navItems = [
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { profile, signOut } = useAuthStore();
-  const { wallet, formatBalance, fetchWallet } = useWalletStore();
+  const { formatBalance, fetchWallet } = useWalletStore();
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (profile) fetchWallet();
-  }, [profile]);
+    if (profile && location.pathname !== "/dashboard/wallet") fetchWallet();
+  }, [profile, fetchWallet, location.pathname]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -106,7 +99,7 @@ export default function DashboardLayout() {
           </div>
 
           {/* Main layout below navbar */}
-          <div className="flex pt-[100px]">
+          <div className="flex pt-32 lg:pt-28">
             {/* Sidebar Overlay */}
             <AnimatePresence>
               {sidebarOpen && (
@@ -122,10 +115,11 @@ export default function DashboardLayout() {
 
             {/* Sidebar - Full height minus navbar */}
             <motion.aside
-              className={`fixed lg:sticky top-[72px] left-0 z-40 w-64 h-[calc(100vh-72px)] bg-arcane-surface/95 backdrop-blur-md border-r border-arcane-border flex flex-col overflow-y-auto transition-transform lg:translate-x-0 ${
-                sidebarOpen ? "translate-x-0" : "-translate-x-full"
+              className={`fixed lg:sticky top-32 lg:top-28 left-0 z-40 w-64 h-[calc(100dvh-8rem)] lg:h-[calc(100dvh-7rem)] bg-arcane-surface/95 backdrop-blur-md border-r border-arcane-border flex flex-col overflow-y-auto transition-transform lg:translate-x-0 ${
+                sidebarOpen ? "translate-x-0" : "invisible lg:visible -translate-x-full"
               }`}
             >
+              <button aria-label="Close account navigation" onClick={() => setSidebarOpen(false)} className="lg:hidden self-end p-3"><HiOutlineX size={20}/></button>
               {/* User Profile Card */}
               <div className="p-4 border-b border-arcane-border">
                 <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-arcane-purple/30 via-arcane-dark/80 to-arcane-gold/20 p-4 backdrop-blur-sm">
@@ -207,6 +201,9 @@ export default function DashboardLayout() {
             {/* Main Content */}
             <main className="flex-1 min-w-0">
               <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px]">
+                <button className="lg:hidden mb-4 flex items-center gap-2 rounded-xl bg-arcane-surface px-4 py-3 text-sm" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(true)}>
+                  <HiOutlineMenu size={18}/> Account menu
+                </button>
                 <Outlet />
               </div>
             </main>

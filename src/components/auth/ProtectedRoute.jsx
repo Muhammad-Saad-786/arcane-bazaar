@@ -1,3 +1,4 @@
+import { verifiedSeller } from "../../lib/safety";
 import { Navigate, useLocation } from "react-router-dom";
 import useAuthStore from "../../stores/useAuthStore";
 import Spinner from "../ui/Spinner";
@@ -7,10 +8,10 @@ export default function ProtectedRoute({
   allowedRoles = [],
   requireSellerVerification = false,
 }) {
-  const { user, profile, loading } = useAuthStore();
+  const { user, profile, loading, initializing } = useAuthStore();
   const location = useLocation();
 
-  if (loading) {
+  if (loading || initializing) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-arcane-dark">
         <Spinner size="lg" />
@@ -20,7 +21,13 @@ export default function ProtectedRoute({
 
   // User is not logged in
   if (!user) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    return (
+      <Navigate
+        to="/login"
+        state={{ from: location.pathname + location.search + location.hash }}
+        replace
+      />
+    );
   }
 
   // Auth user exists, but profile could not be loaded
@@ -30,8 +37,7 @@ export default function ProtectedRoute({
         <h1 className="text-xl font-bold text-white">Profile unavailable</h1>
 
         <p className="mt-2 text-sm text-text-muted">
-          We could not load your account profile. Please refresh the page or
-          sign in again.
+          We could not load your account profile. Please refresh the page or sign in again.
         </p>
       </div>
     );
@@ -39,16 +45,14 @@ export default function ProtectedRoute({
 
   // Block banned users
   if (profile.banned) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/safety" replace />;
   }
 
   // Check allowed roles when the route requires specific roles
   if (allowedRoles.length > 0 && !allowedRoles.includes(profile.role)) {
     const isSellerRoute = allowedRoles.includes("seller");
 
-    return (
-      <Navigate to={isSellerRoute ? "/become-seller" : "/dashboard"} replace />
-    );
+    return <Navigate to={isSellerRoute ? "/become-seller" : "/dashboard"} replace />;
   }
 
   // Admin can access seller routes without seller KYC
@@ -56,11 +60,7 @@ export default function ProtectedRoute({
 
   // Seller verification check
   if (requireSellerVerification && !isAdmin) {
-    const isVerifiedSeller =
-      profile.role === "seller" &&
-      profile.verified_seller === true &&
-      profile.kyc_verified === true &&
-      profile.kyc_provider === "persona";
+    const isVerifiedSeller = verifiedSeller(profile);
 
     if (!isVerifiedSeller) {
       return <Navigate to="/become-seller" replace />;

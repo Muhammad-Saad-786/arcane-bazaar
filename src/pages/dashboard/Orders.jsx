@@ -1,8 +1,8 @@
+import DisputePanel from "../../components/safety/DisputePanel";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  HiOutlineShoppingBag,
   HiOutlineCheckCircle,
   HiOutlineChat,
   HiOutlineShieldCheck,
@@ -14,9 +14,10 @@ import {
   HiOutlineLockClosed,
   HiOutlinePhotograph,
   HiOutlineLightningBolt,
-  HiOutlineBadgeCheck,
 } from "react-icons/hi";
 import toast from "react-hot-toast";
+import OrderProgress from "../../components/dashboard/OrderProgress";
+import OrderProof from "../../components/dashboard/OrderProof";
 import useAuthStore from "../../stores/useAuthStore";
 import useOrderStore from "../../stores/useOrderStore";
 import { supabase } from "../../lib/supabase";
@@ -64,8 +65,7 @@ export default function Orders() {
     orders,
     loading,
     fetchBuyerOrders,
-    confirmAndReleaseEscrow,
-    openDispute,
+    changeOrder, error,
     subscribeToOrders,
     unsubscribeFromOrders,
   } = useOrderStore();
@@ -94,7 +94,7 @@ export default function Orders() {
     return () => {
       unsubscribeFromOrders();
     };
-  }, [user?.id]);
+  }, [user?.id, fetchBuyerOrders, subscribeToOrders, unsubscribeFromOrders]);
 
   const handleConfirmDelivery = async (order) => {
     if (
@@ -105,12 +105,7 @@ export default function Orders() {
       return;
     }
 
-    const res = await confirmAndReleaseEscrow(
-      order.id,
-      user.id,
-      order.seller_id,
-      order.amount,
-    );
+    const res = await changeOrder(order.id, user.id, "confirm");
 
     if (res.success) {
       setViewDetailsOrder(null);
@@ -139,7 +134,7 @@ export default function Orders() {
       setComment("");
     } catch (err) {
       console.error("Submit review error:", err);
-      toast.error("Failed to submit review");
+      toast.error(err.code==="23505"?"This order has already been reviewed.":"Unable to submit a review for this order.");
     } finally {
       setSubmittingReview(false);
     }
@@ -150,13 +145,10 @@ export default function Orders() {
       toast.error("Please specify your reason for dispute");
       return;
     }
-    await openDispute({
-      orderId: disputeOrder.id,
-      buyerId: user.id,
-      sellerId: disputeOrder.seller_id,
-      reason: disputeReason,
-      description: disputeDesc,
+    const result = await changeOrder(disputeOrder.id, user.id, "dispute", {
+      p_reason: disputeReason, p_note: disputeDesc,
     });
+    if (!result.success) return;
     setDisputeOrder(null);
     setDisputeReason("");
     setDisputeDesc("");
@@ -168,6 +160,7 @@ export default function Orders() {
     toast.success(`${label} copied to clipboard!`);
   };
 
+  if (error) return <p role="alert">Orders could not load. <button className="text-amber-300 underline" onClick={() => fetchBuyerOrders(user.id)}>Retry</button></p>;
   if (loading) {
     return (
       <div className="flex justify-center py-20">
@@ -241,7 +234,7 @@ export default function Orders() {
               const isDelivered = order.status === "delivered";
               const isCompleted = order.status === "completed";
               const hasDeliveredInfo = Boolean(
-                order.delivery_note ||
+                order.proof_path || order.delivery_note ||
                 order.payment_proof ||
                 order.delivery_proof,
               );
@@ -271,7 +264,7 @@ export default function Orders() {
                         <HiOutlineLockClosed className="w-3.5 h-3.5" />
                         Escrow:{" "}
                         <strong className="capitalize">
-                          {order.escrow_status?.replace(/_/g, " ") || "Held"}
+                          {order.escrow_status?.replace(/_/g, " ") || "Unknown"}
                         </strong>
                       </span>
                     </div>
@@ -288,6 +281,8 @@ export default function Orders() {
                     </div>
                   </div>
 
+                  <OrderProgress order={order} />
+                  <DisputePanel order={order} />
                   {/* Center Content: Game Icon + Listing Info + Seller Mini Profile */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
                     {/* Game & Listing */}
@@ -387,7 +382,7 @@ export default function Orders() {
                   {/* Actions Toolbar */}
                   <div className="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-[#2A2932]/60">
                     <div className="flex items-center gap-2 flex-wrap">
-                      {isDelivered && (
+                      {isDelivered && order.checkout_key && (
                         <Button
                           variant="gold"
                           size="sm"
@@ -428,7 +423,7 @@ export default function Orders() {
                         size="sm"
                         onClick={() =>
                           navigate(
-                            `/dashboard/messages?seller=${order.seller_id}`,
+                            `/dashboard/messages?seller=${order.seller_id}&order=${order.id}`,
                           )
                         }
                         className="text-xs border border-[#2A2932] flex items-center gap-1 hover:border-arcane-gold/40"
@@ -438,9 +433,14 @@ export default function Orders() {
                       </Button>
                     </div>
 
-                    {!isCompleted &&
-                      order.status !== "disputed" &&
-                      order.status !== "cancelled" && (
+                    {order.status === "pending" && order.checkout_key && (
+                      <button className="text-sm text-red-300 hover:underline" onClick={() => {
+                        if (window.confirm("Cancel this order and return the funds to your wallet?")) {
+                          changeOrder(order.id, user.id, "cancel", { p_reason: "Cancelled by buyer" });
+                        }
+                      }}>Cancel order</button>
+                    )}
+                    {order.checkout_key && ["accepted","delivered"].includes(order.status) && (
                         <button
                           onClick={() => setDisputeOrder(order)}
                           className="text-xs text-text-muted hover:text-red-400 transition-colors"
@@ -516,7 +516,7 @@ export default function Orders() {
               </div>
 
               {/* Delivery Proof Screenshot (if attached) */}
-              {(viewDetailsOrder.payment_proof ||
+              {(viewDetailsOrder.proof_path || viewDetailsOrder.payment_proof ||
                 viewDetailsOrder.delivery_proof) && (
                 <div>
                   <label className="block text-xs font-bold text-white uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
@@ -524,21 +524,14 @@ export default function Orders() {
                     Delivery Proof Screenshot
                   </label>
                   <div className="rounded-xl overflow-hidden border border-[#2A2932] bg-[#141319] p-2">
-                    <img
-                      src={
-                        viewDetailsOrder.payment_proof ||
-                        viewDetailsOrder.delivery_proof
-                      }
-                      alt="Delivery Proof"
-                      className="w-full max-h-60 object-contain rounded-lg"
-                    />
+                    <OrderProof order={viewDetailsOrder} />
                   </div>
                 </div>
               )}
 
               {/* Modal Actions */}
               <div className="pt-2 flex gap-2">
-                {viewDetailsOrder.status === "delivered" && (
+                {viewDetailsOrder.checkout_key && viewDetailsOrder.status === "delivered" && (
                   <Button
                     onClick={() => handleConfirmDelivery(viewDetailsOrder)}
                     variant="gold"
@@ -610,6 +603,7 @@ export default function Orders() {
                   Your Review Comment (Optional)
                 </label>
                 <textarea
+                  maxLength={2000}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   rows={3}
@@ -657,10 +651,11 @@ export default function Orders() {
 
               <div>
                 <label className="block text-xs text-text-muted mb-1">
-                  Reason *
+                  Both parties and reviewers can see your dispute. Leave out passwords and private information.<br /><br />Reason *
                 </label>
                 <input
                   type="text"
+                  maxLength={500}
                   value={disputeReason}
                   onChange={(e) => setDisputeReason(e.target.value)}
                   placeholder="e.g. Credentials incorrect / Item not delivered"
@@ -673,6 +668,7 @@ export default function Orders() {
                   Details
                 </label>
                 <textarea
+                  maxLength={4000}
                   value={disputeDesc}
                   onChange={(e) => setDisputeDesc(e.target.value)}
                   rows={3}

@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import useAuthStore from "../stores/useAuthStore";
+import { returnTo } from "../lib/returnTo";
 import Spinner from "../components/ui/Spinner";
 
 export default function AuthCallback() {
   const navigate = useNavigate();
+  const from = returnTo(new URLSearchParams(window.location.search).get("next"));
   const { fetchProfile } = useAuthStore();
   const [status, setStatus] = useState("Processing...");
 
@@ -14,12 +16,12 @@ export default function AuthCallback() {
     const handleAuth = async () => {
       try {
         // If hash exists with access_token, Supabase will handle it
-        const { data, error } = await supabase.auth.getSession();
+        const { data } = await supabase.auth.getSession();
 
         if (data.session?.user) {
           setStatus("Loading profile...");
           await fetchProfile(data.session.user.id);
-          navigate("/", { replace: true });
+          navigate(from, { replace: true });
         } else {
           // Try to exchange the code
           setStatus("Exchanging code...");
@@ -27,7 +29,7 @@ export default function AuthCallback() {
             const { data: retryData } = await supabase.auth.getSession();
             if (retryData.session?.user) {
               await fetchProfile(retryData.session.user.id);
-              navigate("/", { replace: true });
+              navigate(from, { replace: true });
             } else {
               setStatus("Failed. Redirecting...");
               setTimeout(() => navigate("/login"), 2000);
@@ -41,7 +43,7 @@ export default function AuthCallback() {
     };
 
     handleAuth();
-  }, []);
+  }, [navigate, fetchProfile, from]);
 
   return (
     <div className="min-h-screen flex items-center justify-center">

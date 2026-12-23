@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { HiOutlineCamera, HiOutlineUpload, HiOutlineX } from "react-icons/hi";
+import { motion } from "framer-motion";
+import { HiOutlineUpload, HiOutlineX } from "react-icons/hi";
 import useAuthStore from "../../stores/useAuthStore";
 import { supabase } from "../../lib/supabase";
 import toast from "react-hot-toast";
@@ -54,7 +54,7 @@ export default function AvatarPicker({ onClose }) {
       const fileName = `${userId}/avatar_${Date.now()}.${fileExt}`;
 
       // 1. Upload to Supabase Storage
-      const { data: uploadData, error: uploadError } = await supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from("avatars")
         .upload(fileName, file, {
           cacheControl: "3600",

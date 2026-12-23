@@ -1,20 +1,7 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import {
-  HiOutlineShieldCheck,
-  HiOutlineGlobe,
-  HiOutlineCurrencyDollar,
-  HiOutlineLightningBolt,
-  HiOutlineUsers,
-  HiOutlineChartBar,
-  HiOutlineClipboardCheck,
-  HiOutlineArrowRight,
-  HiOutlineBadgeCheck,
-  HiOutlineCreditCard,
-  HiOutlineLockClosed,
-  HiOutlineStar,
-} from "react-icons/hi";
+import { HiOutlineShieldCheck, HiOutlineGlobe, HiOutlineCurrencyDollar, HiOutlineLightningBolt, HiOutlineChartBar, HiOutlineArrowRight, HiOutlineLockClosed } from "react-icons/hi";
 import useAuthStore from "../stores/useAuthStore";
 import Button from "../components/ui/Button";
 import toast from "react-hot-toast";

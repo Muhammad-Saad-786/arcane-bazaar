@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { HiOutlineStar, HiOutlineGift } from "react-icons/hi";
+import { HiOutlineGift } from "react-icons/hi";
 import useLoyaltyStore from "../../stores/useLoyaltyStore";
 import GlassCard from "../../components/ui/GlassCard";
 import LoyaltyBadge from "../../components/ui/LoyaltyBadge";
@@ -63,7 +63,7 @@ const tiers = [
 ];
 
 export default function Loyalty() {
-  const { getCurrentTier, getPoints, getTierProgress, getNextTier } =
+  const { getCurrentTier, getPoints, getNextTier } =
     useLoyaltyStore();
   const currentTier = getCurrentTier();
   const points = getPoints();

@@ -39,7 +39,7 @@ const loyaltyTiers = {
   },
 };
 
-const useLoyaltyStore = create((set, get) => ({
+const useLoyaltyStore = create(() => ({
   getCurrentTier: () => {
     const profile = useAuthStore.getState().profile;
     if (!profile) return loyaltyTiers.bronze;
@@ -62,7 +62,7 @@ const useLoyaltyStore = create((set, get) => ({
     const currentIndex = tiers.findIndex(([key]) => key === currentTier);
 
     if (currentIndex < tiers.length - 1) {
-      const [nextKey, nextTier] = tiers[currentIndex + 1];
+      const [, nextTier] = tiers[currentIndex + 1];
       return {
         name: nextTier.name,
         pointsNeeded: nextTier.min - (profile.loyalty_points || 0),

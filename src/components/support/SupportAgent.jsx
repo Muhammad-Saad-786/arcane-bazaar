@@ -1,17 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  HiOutlineChat,
-  HiOutlineX,
-  HiOutlinePaperAirplane,
-  HiOutlineSparkles,
-  HiOutlineShieldCheck,
-  HiOutlineArrowLeft,
-  HiOutlineSearch,
-} from "react-icons/hi";
+import { HiOutlineX, HiOutlinePaperAirplane, HiOutlineShieldCheck, HiOutlineSearch } from "react-icons/hi";
 import useSupportAgentStore from "../../stores/useSupportAgentStore";
-import useAuthStore from "../../stores/useAuthStore";
 
 const quickQuestions = [
   "What payment methods do you accept?",
@@ -49,20 +40,18 @@ export default function SupportAgent() {
     setView,
     loadChatHistory,
     saveChatHistory,
-    ratedMessages,
-    rateMessage,
   } = useSupportAgentStore();
-  const { profile } = useAuthStore();
+
   const [input, setInput] = useState("");
   const [articleSearch, setArticleSearch] = useState("");
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
     loadChatHistory();
-  }, []);
+  }, [loadChatHistory]);
   useEffect(() => {
     saveChatHistory();
-  }, [messages]);
+  }, [messages, saveChatHistory]);
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);

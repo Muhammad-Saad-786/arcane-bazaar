@@ -3,15 +3,17 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   HiOutlineMenu,
-  HiOutlineX,
   HiOutlineHeart,
+  HiOutlineX,
   HiOutlineMail,
   HiOutlineBell,
   HiOutlineSearch,
   HiOutlineChevronDown,
   HiOutlineChevronRight,
 } from "react-icons/hi";
+import useSavedStore from "../../stores/useSavedStore";
 import useAuthStore from "../../stores/useAuthStore";
+import useCurrencyStore from "../../stores/useCurrencyStore";
 import useNavbarStore from "../../stores/useNavbarStore";
 import Logo from "../shared/Logo";
 import SmartSearch from "../search/SmartSearch";
@@ -22,7 +24,7 @@ import Button from "../ui/Button";
 
 const mainCategories = [
   { label: "Accounts", key: "account" },
-  { label: "Topups", key: "topup" },
+  { label: "Top-ups", key: "topup" },
   { label: "Boosting", key: "boosting" },
   { label: "Currency", key: "currency" },
   { label: "Items", key: "items" },
@@ -33,30 +35,33 @@ export default function Navbar() {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [dropdownSearch, setDropdownSearch] = useState("");
+  const savedCount = useSavedStore((state) => state.ids.length);
   const { user } = useAuthStore();
   const location = useLocation();
+  const { formatPrice } = useCurrencyStore();
   const navigate = useNavigate();
   const dropdownRef = useRef(null);
 
-  const {
-    games,
-    allCategories,
-    trendingListings,
-    getCategoriesByType,
-    getTrendingByType,
-  } = useNavbarStore();
+  const { initialize, getCategoriesByType, getTrendingByType } = useNavbarStore();
 
   useEffect(() => {
+    initialize();
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [initialize]);
 
   useEffect(() => {
-    setIsMobileOpen(false);
-    setActiveDropdown(null);
-    setDropdownSearch("");
-  }, [location]);
+    if (!isMobileOpen && !activeDropdown) return;
+    const close = (event) => {
+      if (event.key !== "Escape") return;
+      setIsMobileOpen(false);
+      setActiveDropdown(null);
+      setDropdownSearch("");
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [isMobileOpen, activeDropdown]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -103,21 +108,14 @@ export default function Navbar() {
   };
 
   // Filter categories and games inside dropdown based on user typing
-  const rawCategories = activeDropdown
-    ? getCategoriesByType(activeDropdown)
-    : [];
+  const rawCategories = activeDropdown ? getCategoriesByType(activeDropdown) : [];
   const filteredCategories = rawCategories.filter((cat) => {
     if (!dropdownSearch.trim()) return true;
     const q = dropdownSearch.toLowerCase();
-    return (
-      cat.name?.toLowerCase().includes(q) ||
-      cat.game?.name?.toLowerCase().includes(q)
-    );
+    return cat.name?.toLowerCase().includes(q) || cat.game?.name?.toLowerCase().includes(q);
   });
 
-  const filteredTrending = activeDropdown
-    ? getTrendingByType(activeDropdown)
-    : [];
+  const filteredTrending = activeDropdown ? getTrendingByType(activeDropdown) : [];
 
   return (
     <>
@@ -128,25 +126,38 @@ export default function Navbar() {
             : "bg-arcane-dark/80 backdrop-blur-sm"
         }`}
       >
-        <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Top Row */}
-          <div className="flex items-center justify-between h-16 gap-4">
+          <div className="flex items-center justify-between h-16 gap-1 sm:gap-4">
             <Logo size="sm" />
             <div className="hidden lg:flex flex-1 max-w-full mx-4">
               <SmartSearch />
             </div>
-            <div className="flex items-center gap-2">
-              <LanguageSelector />
+            <div className="flex items-center gap-0.5 sm:gap-2">
+              <div className="hidden sm:block">
+                <LanguageSelector />
+              </div>
               <CurrencySelector />
+              <Link
+                to="/saved"
+                aria-label={"Saved listings (" + savedCount + ")"}
+                title="Saved listings"
+                className="hidden sm:flex gap-1 items-center p-2 text-sm hover:text-rose-300"
+              >
+                <HiOutlineHeart size={21} />
+                {savedCount || ""}
+              </Link>
               {user ? (
                 <>
                   <Link
+                    aria-label="Messages"
                     to="/dashboard/messages"
                     className="relative p-2 text-white transition-colors hidden sm:block"
                   >
                     <HiOutlineMail className="w-5 h-5" />
                   </Link>
                   <Link
+                    aria-label="Notifications"
                     to="/dashboard/notifications"
                     className="relative p-2 text-white transition-colors hidden sm:block"
                   >
@@ -158,10 +169,11 @@ export default function Navbar() {
                 </>
               ) : (
                 <div className="flex items-center gap-2">
-                  <Link to="/login">
-                    <Button variant="ghost" size="sm">
-                      Sign In
-                    </Button>
+                  <Link
+                    to="/login"
+                    className="px-2 py-2 text-xs sm:text-sm whitespace-nowrap hover:text-amber-300"
+                  >
+                    Sign in
                   </Link>
                   <Link to="/register" className="hidden sm:block">
                     <Button variant="primary" size="sm">
@@ -171,6 +183,8 @@ export default function Navbar() {
                 </div>
               )}
               <button
+                aria-label="Open navigation"
+                aria-expanded={isMobileOpen}
                 onClick={() => setIsMobileOpen(!isMobileOpen)}
                 className="lg:hidden p-2 text-white"
               >
@@ -185,11 +199,18 @@ export default function Navbar() {
 
           {/* Category Tabs with Style Mega Dropdowns */}
           <div
-            className="hidden lg:flex items-center gap-1 pb-2"
+            className="relative hidden lg:flex items-center gap-1 pb-2"
             ref={dropdownRef}
           >
+            <Link
+              to="/marketplace"
+              className="px-3 py-2 text-sm font-semibold text-amber-300 rounded-xl hover:bg-white/5"
+              aria-current={location.pathname === "/marketplace" ? "page" : undefined}
+            >
+              Marketplace
+            </Link>
             {mainCategories.map((cat) => (
-              <div key={cat.key} className="relative">
+              <div key={cat.key}>
                 <button
                   onClick={() => handleCategoryTabClick(cat.key)}
                   className={`flex items-center gap-1 px-4 py-2 rounded-xl text-sm font-medium transition-all text-white ${
@@ -233,9 +254,7 @@ export default function Navbar() {
                         {/* Left: Filtered Categories & Games */}
                         <div className="col-span-3 p-4 border-r border-arcane-border max-h-80 overflow-y-auto">
                           <p className="text-xs text-text-muted uppercase tracking-wider mb-2 px-2 font-semibold">
-                            {dropdownSearch
-                              ? "Matching Offers"
-                              : `Popular in ${cat.label}`}
+                            {dropdownSearch ? "Matching Offers" : `Popular in ${cat.label}`}
                           </p>
                           <div className="space-y-1">
                             {filteredCategories.length > 0 ? (
@@ -320,7 +339,7 @@ export default function Navbar() {
                                       {listing.title}
                                     </p>
                                     <span className="text-xs font-bold text-arcane-gold block mt-0.5">
-                                      ${listing.price}
+                                      {formatPrice(listing.price)}
                                     </span>
                                   </div>
                                 </button>
@@ -338,6 +357,12 @@ export default function Navbar() {
                 </AnimatePresence>
               </div>
             ))}
+            <Link
+              to="/become-seller"
+              className="ml-auto py-2 px-2 text-sm hover:text-amber-300"
+            >
+              Start selling
+            </Link>
           </div>
 
           {/* Mobile Search */}
@@ -365,7 +390,37 @@ export default function Navbar() {
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
               className="fixed top-0 right-0 bottom-0 w-full max-w-sm bg-arcane-elevated border-l border-arcane-border z-50 lg:hidden overflow-y-auto"
             >
-              <div className="p-6 pt-24 space-y-4">
+              <div className="p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <button
+                    className="p-3"
+                    aria-label="Close navigation"
+                    onClick={() => setIsMobileOpen(false)}
+                  >
+                    <HiOutlineX size={22} />
+                  </button>
+                  <LanguageSelector />
+                </div>
+                <Link
+                  className="block p-3 font-bold text-amber-300"
+                  to="/marketplace"
+                  onClick={() => setIsMobileOpen(false)}
+                >
+                  Browse marketplace
+                </Link>
+                <Link
+                  className="block p-3"
+                  to="/become-seller"
+                  onClick={() => setIsMobileOpen(false)}
+                >
+                  Start selling
+                </Link>
+                <Link className="block p-3" to="/saved">
+                  Saved listings ({savedCount})
+                </Link>
+                <Link className="block p-3" to="/help">
+                  Help center
+                </Link>
                 <p className="text-xs text-text-muted uppercase tracking-wider px-2">
                   Categories
                 </p>
@@ -384,6 +439,12 @@ export default function Navbar() {
                 <div className="border-t border-arcane-border pt-4">
                   {user ? (
                     <div className="space-y-2">
+                      <Link className="block px-4 py-3" to="/dashboard/messages">
+                        Messages
+                      </Link>
+                      <Link className="block px-4 py-3" to="/dashboard/notifications">
+                        Notifications
+                      </Link>
                       <button
                         onClick={() => {
                           setIsMobileOpen(false);

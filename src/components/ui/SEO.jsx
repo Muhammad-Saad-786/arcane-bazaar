@@ -2,13 +2,13 @@ import { Helmet } from "react-helmet-async";
 
 export default function SEO({ title, description, image }) {
   const siteName = "Arcane Bazaar";
-  const fullTitle = title
+  const fullTitle = title?.includes(siteName) ? title : title
     ? `${title} | ${siteName}`
     : `${siteName} - Global Gaming Marketplace`;
   const desc =
     description ||
-    "Buy and sell gaming accounts, currency, items, and boosting services across 135+ games. Secure escrow, instant delivery, 24/7 support.";
-  const img = image || "/arcane-logo.png";
+    "Compare gaming accounts, currency, top-ups, items and boosting services from independent sellers.";
+  const img = new URL(image || "/arcane-logo.png", window.location.origin).href;
 
   return (
     <Helmet>

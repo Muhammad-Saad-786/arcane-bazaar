@@ -1,10 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  HiOutlineChevronDown,
-  HiOutlineCheck,
-  HiOutlineGlobe,
-} from "react-icons/hi";
+import { HiOutlineCheck, HiOutlineGlobe } from "react-icons/hi";
 import useLanguageStore from "../../stores/useLanguageStore";
 
 export default function LanguageSelector() {

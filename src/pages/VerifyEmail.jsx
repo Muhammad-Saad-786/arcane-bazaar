@@ -127,7 +127,7 @@ export default function VerifyEmail() {
       setCode(["", "", "", "", "", "", "", ""]);
       setError("");
       inputRefs.current[0]?.focus();
-    } catch (err) {
+    } catch {
       toast.error("Failed to resend code");
     } finally {
       setResending(false);

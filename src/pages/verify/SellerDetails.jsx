@@ -1,3 +1,4 @@
+import { verifiedSeller } from "../../lib/safety";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -31,11 +32,7 @@ export default function SellerDetails() {
   const [checkingStatus, setCheckingStatus] = useState(true);
   const [verificationStatus, setVerificationStatus] = useState(null);
 
-  const isVerifiedSeller =
-    profile?.role === "seller" &&
-    profile?.verified_seller === true &&
-    profile?.kyc_verified === true &&
-    profile?.kyc_provider === "persona";
+  const isVerifiedSeller = verifiedSeller(profile);
 
   useEffect(() => {
     if (!user) return;
@@ -45,9 +42,7 @@ export default function SellerDetails() {
 
       const { data, error } = await supabase
         .from("seller_verifications")
-        .select(
-          "id, status, provider, provider_status, seller_type, submitted_at",
-        )
+        .select("id, status, provider, provider_status, seller_type, submitted_at")
         .eq("seller_id", user.id)
         .order("submitted_at", { ascending: false })
         .limit(1)
@@ -102,14 +97,11 @@ export default function SellerDetails() {
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke(
-        "persona-create-inquiry",
-        {
-          body: {
-            sellerType,
-          },
+      const { data, error } = await supabase.functions.invoke("persona-create-inquiry", {
+        body: {
+          sellerType,
         },
-      );
+      });
 
       if (error) {
         throw new Error(error.message || "Unable to start verification");
@@ -137,13 +129,11 @@ export default function SellerDetails() {
 
     setCheckingStatus(true);
 
-    await fetchProfile(user.id);
+    const refreshed = await fetchProfile(user.id);
 
     const { data, error } = await supabase
       .from("seller_verifications")
-      .select(
-        "id, status, provider, provider_status, seller_type, submitted_at",
-      )
+      .select("id, status, provider, provider_status, seller_type, submitted_at")
       .eq("seller_id", user.id)
       .order("submitted_at", { ascending: false })
       .limit(1)
@@ -154,21 +144,20 @@ export default function SellerDetails() {
     } else {
       setVerificationStatus(data);
 
-      if (data?.status === "approved") {
+      if (verifiedSeller(refreshed)) {
         toast.success("Seller verification approved!");
-        await fetchProfile(user.id);
-        navigate("/seller-dashboard", { replace: true });
-        return;
+      } else if (data?.status === "approved") {
+        toast("Your inquiry was approved. Seller access is still pending.");
+      } else {
+        toast.success("Verification status refreshed");
       }
-
-      toast.success("Verification status refreshed");
     }
 
     setCheckingStatus(false);
   };
 
   const hasPendingVerification =
-    verificationStatus?.status === "pending" &&
+    ["pending", "approved"].includes(verificationStatus?.status) &&
     verificationStatus?.provider === "persona";
 
   return (
@@ -184,13 +173,12 @@ export default function SellerDetails() {
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-white">
-            Seller ID{" "}
-            <span className="text-arcane-gold-light">Verification</span>
+            Seller ID <span className="text-arcane-gold-light">Verification</span>
           </h1>
 
           <p className="text-text-secondary mt-3">
-            Select your seller type and continue to Persona’s secure identity
-            verification flow.
+            Select your seller type and continue to Persona’s secure identity verification
+            flow.
           </p>
         </motion.div>
 
@@ -198,9 +186,7 @@ export default function SellerDetails() {
           <div className="glass-card p-8 text-center">
             <div className="w-8 h-8 border-2 border-arcane-gold border-t-transparent rounded-full animate-spin mx-auto" />
 
-            <p className="text-text-muted text-sm mt-4">
-              Checking verification status...
-            </p>
+            <p className="text-text-muted text-sm mt-4">Checking verification status...</p>
           </div>
         ) : hasPendingVerification ? (
           <motion.div
@@ -217,8 +203,8 @@ export default function SellerDetails() {
             </h2>
 
             <p className="text-text-muted text-sm text-center mt-2">
-              Your Persona verification has been created. Complete the Persona
-              flow if it is still open, then refresh your status.
+              Your Persona verification has been created. Complete the Persona flow if it is
+              still open, then refresh your status.
             </p>
 
             {verificationStatus?.provider_status && (
@@ -259,9 +245,7 @@ export default function SellerDetails() {
           >
             <div className="glass-card p-6 space-y-6">
               <div>
-                <h2 className="text-lg font-semibold text-white">
-                  Select Seller Type
-                </h2>
+                <h2 className="text-lg font-semibold text-white">Select Seller Type</h2>
 
                 <p className="text-text-muted text-sm mt-1">
                   Select the option that matches how you will sell.
@@ -280,15 +264,11 @@ export default function SellerDetails() {
                 >
                   <HiOutlineUser
                     className={`w-7 h-7 mb-3 ${
-                      sellerType === "individual"
-                        ? "text-arcane-gold"
-                        : "text-text-muted"
+                      sellerType === "individual" ? "text-arcane-gold" : "text-text-muted"
                     }`}
                   />
 
-                  <h3 className="text-white font-semibold">
-                    Individual Seller
-                  </h3>
+                  <h3 className="text-white font-semibold">Individual Seller</h3>
 
                   <p className="text-text-muted text-xs mt-1 leading-relaxed">
                     Sell gaming accounts, items and services as an individual.
@@ -306,9 +286,7 @@ export default function SellerDetails() {
                 >
                   <HiOutlineOfficeBuilding
                     className={`w-7 h-7 mb-3 ${
-                      sellerType === "company"
-                        ? "text-arcane-gold"
-                        : "text-text-muted"
+                      sellerType === "company" ? "text-arcane-gold" : "text-text-muted"
                     }`}
                   />
 
@@ -321,9 +299,7 @@ export default function SellerDetails() {
               </div>
 
               <div className="rounded-xl bg-arcane-surface border border-arcane-border p-4">
-                <h3 className="text-white font-medium text-sm">
-                  Verification process
-                </h3>
+                <h3 className="text-white font-medium text-sm">Verification process</h3>
 
                 <div className="space-y-3 mt-4">
                   {verificationSteps.map((step, index) => (
@@ -344,9 +320,9 @@ export default function SellerDetails() {
                 <HiOutlineLockClosed className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
 
                 <p className="text-text-secondary text-xs leading-relaxed">
-                  Arcane Bazaar does not collect or store your identity
-                  document. Persona processes the verification inside its secure
-                  flow. Development uses Persona Sandbox test data.
+                  Arcane Bazaar does not collect or store your identity document. Persona
+                  processes the verification inside its secure flow. Development uses
+                  Persona Sandbox test data.
                 </p>
               </div>
 
@@ -359,10 +335,7 @@ export default function SellerDetails() {
                   className="mt-1 w-4 h-4 rounded border-arcane-border bg-arcane-surface"
                 />
 
-                <label
-                  htmlFor="seller-agreement"
-                  className="text-sm text-text-secondary"
-                >
+                <label htmlFor="seller-agreement" className="text-sm text-text-secondary">
                   I agree to the{" "}
                   <Link
                     to="/terms"

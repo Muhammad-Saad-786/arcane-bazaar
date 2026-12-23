@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { motion } from "framer-motion";
+
 import { HiOutlineArrowLeft, HiOutlineBookOpen } from "react-icons/hi";
 import { supabase } from "../../lib/supabase";
 import SEO from "../../components/ui/SEO";
@@ -22,19 +22,18 @@ export default function CategoryPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    async function fetchArticles() {
+      const { data } = await supabase
+        .from("articles")
+        .select("*")
+        .eq("category", category)
+        .eq("is_published", true)
+        .order("created_at", { ascending: false });
+      setArticles(data || []);
+      setLoading(false);
+    }
     fetchArticles();
   }, [category]);
-
-  const fetchArticles = async () => {
-    const { data } = await supabase
-      .from("articles")
-      .select("*")
-      .eq("category", category)
-      .eq("is_published", true)
-      .order("created_at", { ascending: false });
-    setArticles(data || []);
-    setLoading(false);
-  };
 
   const label = categoryLabels[category] || category;
 

@@ -1,17 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import {
-  HiOutlineSearch,
-  HiOutlineBookOpen,
-  HiOutlineArrowRight,
-  HiOutlineShieldCheck,
-  HiOutlineCurrencyDollar,
-  HiOutlineQuestionMarkCircle,
-  HiOutlineUser,
-  HiOutlineGlobe,
-  HiOutlineSparkles,
-} from "react-icons/hi";
+import { HiOutlineSearch, HiOutlineArrowRight, HiOutlineShieldCheck, HiOutlineCurrencyDollar, HiOutlineQuestionMarkCircle, HiOutlineUser, HiOutlineSparkles } from "react-icons/hi";
 import { supabase } from "../../lib/supabase";
 import SEO from "../../components/ui/SEO";
 import Spinner from "../../components/ui/Spinner";
@@ -66,13 +56,6 @@ const categoryConfig = {
     bg: "bg-teal-50",
     border: "border-teal-100",
   },
-  selling: {
-    icon: HiOutlineCurrencyDollar,
-    label: "I'm Selling",
-    color: "text-amber-600",
-    bg: "bg-amber-50",
-    border: "border-amber-100",
-  },
 };
 
 export default function HelpCenter() {
@@ -81,18 +64,17 @@ export default function HelpCenter() {
   const [search, setSearch] = useState("");
 
   useEffect(() => {
+    async function fetchArticles() {
+      const { data } = await supabase
+        .from("articles")
+        .select("*")
+        .eq("is_published", true)
+        .order("created_at", { ascending: false });
+      setArticles(data || []);
+      setLoading(false);
+    }
     fetchArticles();
   }, []);
-
-  const fetchArticles = async () => {
-    const { data } = await supabase
-      .from("articles")
-      .select("*")
-      .eq("is_published", true)
-      .order("created_at", { ascending: false });
-    setArticles(data || []);
-    setLoading(false);
-  };
 
   // Group articles by category
   const groupedArticles = articles.reduce((acc, article) => {

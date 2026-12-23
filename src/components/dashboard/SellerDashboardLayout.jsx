@@ -8,7 +8,6 @@ import {
   HiOutlineCurrencyDollar,
   HiOutlineChartBar,
   HiOutlineMail,
-  HiOutlineBell,
   HiOutlineStar,
   HiOutlineCog,
   HiOutlineMenu,
@@ -64,7 +63,7 @@ export default function SellerDashboardLayout() {
 
   useEffect(() => {
     if (profile) fetchStats();
-  }, [profile]);
+  }, [profile, fetchStats]);
 
   return (
     <div className="min-h-screen bg-[#141319] flex">
@@ -82,9 +81,10 @@ export default function SellerDashboardLayout() {
 
       {/* Sidebar */}
       <motion.aside
-        className={`fixed lg:sticky top-0 left-0 z-50 w-64 h-screen bg-[#1A1920] border-r border-[#2A2932] flex flex-col transition-transform lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed lg:sticky top-0 left-0 z-50 w-64 h-screen bg-[#1A1920] border-r border-[#2A2932] flex flex-col transition-transform lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "invisible lg:visible -translate-x-full"}`}
       >
         <div className="p-5 border-b border-[#2A2932]">
+          <button className="float-right p-2 lg:hidden" aria-label="Close seller navigation" onClick={() => setSidebarOpen(false)}><HiOutlineX /></button>
           <Logo size="sm" />
           <span className="text-xs text-arcane-gold mt-1 block font-medium">
             Seller Dashboard
@@ -94,9 +94,9 @@ export default function SellerDashboardLayout() {
         {/* Seller Stats Mini */}
         <div className="p-4 border-b border-[#2A2932]">
           <div className="flex items-center justify-between text-sm mb-2">
-            <span className="text-text-muted">Balance</span>
+            <span className="text-text-muted">Released revenue</span>
             <span className="text-arcane-gold font-bold">
-              ${stats.totalRevenue?.toFixed(2) || "0.00"}
+              {stats.totalRevenue == null ? "Unavailable" : "$" + stats.totalRevenue.toFixed(2)}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs text-text-muted">
@@ -165,7 +165,7 @@ export default function SellerDashboardLayout() {
       <div className="flex-1 min-w-0">
         <div className="sticky top-0 z-30 bg-[#141319]/90 backdrop-blur-xl border-b border-[#2A2932] px-4 sm:px-6 py-4 flex items-center justify-between">
           <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label="Open seller navigation" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}
             className="lg:hidden p-2 text-white hover:bg-[#1E1D24] rounded-xl mr-3"
           >
             {sidebarOpen ? (

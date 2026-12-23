@@ -13,7 +13,7 @@ import Button from "../../components/ui/Button";
 import SEO from "../../components/ui/SEO";
 export default function Wallet() {
   const {
-    wallet,
+    error,
     transactions,
     loading,
     fetchWallet,
@@ -22,10 +22,10 @@ export default function Wallet() {
   } = useWalletStore();
 
   useEffect(() => {
-    fetchWallet();
-    fetchTransactions();
-  }, []);
+    fetchWallet().then(fetchTransactions);
+  }, [fetchWallet, fetchTransactions]);
 
+  if (error) return <p role="alert">Wallet unavailable. <button className="text-amber-300 underline" onClick={() => fetchWallet().then(fetchTransactions)}>Retry</button></p>;
   if (loading)
     return (
       <div className="flex justify-center py-20">
@@ -53,13 +53,14 @@ export default function Wallet() {
             {formatBalance()}
           </p>
           <div className="flex gap-3 mt-6 justify-center">
-            <Button variant="primary" size="md">
+            <Button disabled title="Deposits are unavailable" variant="primary" size="md">
               Deposit
             </Button>
-            <Button variant="ghost" size="md">
+            <Button disabled title="Withdrawals are unavailable" variant="ghost" size="md">
               Withdraw
             </Button>
           </div>
+          <p className="mt-3 text-xs text-text-muted">Wallet deposits and withdrawals are currently unavailable.</p>
         </GlassCard>
 
         <GlassCard className="p-6">
@@ -85,9 +86,9 @@ export default function Wallet() {
                 >
                   <div className="flex items-center gap-3">
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center ${tx.type === "deposit" || tx.type === "earning" ? "bg-success/10" : "bg-danger/10"}`}
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center ${["sale", "refund", "deposit", "earning"].includes(tx.type) ? "bg-success/10" : "bg-danger/10"}`}
                     >
-                      {tx.type === "deposit" || tx.type === "earning" ? (
+                      {["sale", "refund", "deposit", "earning"].includes(tx.type) ? (
                         <HiOutlineArrowDown className="w-5 h-5 text-success" />
                       ) : (
                         <HiOutlineArrowUp className="w-5 h-5 text-danger" />
@@ -103,10 +104,10 @@ export default function Wallet() {
                     </div>
                   </div>
                   <span
-                    className={`text-sm font-bold ${tx.type === "deposit" || tx.type === "earning" ? "text-success" : "text-danger"}`}
+                    className={`text-sm font-bold ${["sale", "refund", "deposit", "earning"].includes(tx.type) ? "text-success" : "text-danger"}`}
                   >
-                    {tx.type === "deposit" || tx.type === "earning" ? "+" : "-"}
-                    ${tx.amount?.toFixed(2)}
+                    {["sale", "refund", "deposit", "earning"].includes(tx.type) ? "+" : "-"}
+                    ${Math.abs(Number(tx.amount)).toFixed(2)}
                   </span>
                 </div>
               ))}

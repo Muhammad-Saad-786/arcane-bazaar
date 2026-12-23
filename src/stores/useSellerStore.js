@@ -1,8 +1,12 @@
+import { listingFields } from "../lib/listingFields";
+import { sellerReport } from "../lib/sellerReports";
+import { transitionOrder, orderRequest } from "../lib/orders";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 import useAuthStore from "./useAuthStore";
 import toast from "react-hot-toast";
 
+let orderRequestId = 0;
 const useSellerStore = create((set, get) => ({
   stats: {
     totalRevenue: 0,
@@ -27,40 +31,34 @@ const useSellerStore = create((set, get) => ({
       { count: activeListings },
       { count: pendingOrders },
       { count: completedOrders },
-      { data: transactions },
+      report,
       { data: reviews },
     ] = await Promise.all([
       supabase
         .from("listings")
-        .select("*", { count: "exact" })
+        .select("id", { count: "exact", head: true })
         .eq("seller_id", user.id)
-        .eq("status", "active"),
+        .eq("status", "active")
+        .eq("approval_status", "approved"),
       supabase
         .from("orders")
-        .select("*", { count: "exact" })
+        .select("id", { count: "exact", head: true })
         .eq("seller_id", user.id)
         .eq("status", "pending"),
       supabase
         .from("orders")
-        .select("*", { count: "exact" })
+        .select("id", { count: "exact", head: true })
         .eq("seller_id", user.id)
         .eq("status", "completed"),
-      supabase
-        .from("transactions")
-        .select("amount")
-        .eq("seller_id", user.id)
-        .eq("status", "completed"),
+      sellerReport(user.id).catch(() => null),
       supabase.from("reviews").select("rating").eq("seller_id", user.id),
     ]);
 
-    const totalRevenue = (transactions || []).reduce(
-      (s, t) => s + parseFloat(t.amount),
-      0,
-    );
+    const totalRevenue = report?.total ?? null;
     const avgRating = reviews?.length
       ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1)
       : 0;
-    const disputeRate = completedOrders ? 0 : 0;
+    const disputeRate = null;
 
     set({
       stats: {
@@ -81,7 +79,7 @@ const useSellerStore = create((set, get) => ({
     const { data } = await supabase
       .from("listings")
       .select(
-        `*, game:games(name, slug, icon), category:listing_categories(name, type), images:listing_images(url, is_cover)`,
+        `${listingFields}, game:games(name, slug, icon), category:listing_categories(name, type), images:listing_images(url, is_cover)`,
       )
       .eq("seller_id", user.id)
       .order("created_at", { ascending: false });
@@ -90,6 +88,7 @@ const useSellerStore = create((set, get) => ({
 
   // CRITICAL FIX: Explicitly alias "!buyer_id" to resolve the foreign key ambiguity
   fetchOrders: async () => {
+    const request = ++orderRequestId;
     const user = useAuthStore.getState().user;
     if (!user) return;
     try {
@@ -110,13 +109,18 @@ const useSellerStore = create((set, get) => ({
         .eq("seller_id", user.id)
         .order("created_at", { ascending: false });
 
+      if (request !== orderRequestId || useAuthStore.getState().user?.id !== user.id)
+        return;
       if (error) {
+        set({ orders: [], orderError: true });
         console.error("fetchOrders error:", error);
         return;
       }
 
-      set({ orders: data || [] });
+      set({ orders: data || [], orderError: false });
     } catch (err) {
+      if (request !== orderRequestId) return;
+      set({ orders: [], orderError: true });
       console.error("fetchOrders exception:", err);
     }
   },
@@ -135,40 +139,51 @@ const useSellerStore = create((set, get) => ({
 
   deleteListing: async (id) => {
     if (!confirm("Delete this listing permanently?")) return;
-    await supabase.from("listings").delete().eq("id", id);
+    const { data, error } = await supabase
+      .from("listings")
+      .delete()
+      .eq("id", id)
+      .eq("seller_id", useAuthStore.getState().user.id)
+      .neq("status", "sold")
+      .select("id")
+      .single();
+    if (error || !data) return toast.error("Listing could not be deleted.");
     toast.success("Listing deleted");
     get().fetchListings();
     get().fetchStats();
   },
 
   updateListingStatus: async (id, status) => {
-    await supabase.from("listings").update({ status }).eq("id", id);
+    const { error } = await supabase
+      .from("listings")
+      .update({ status })
+      .eq("id", id)
+      .eq("seller_id", useAuthStore.getState().user.id)
+      .neq("status", "sold")
+      .select("id")
+      .single();
+    if (error) return toast.error("This listing could not be updated.");
     toast.success(`Listing ${status}`);
     get().fetchListings();
   },
 
-  acceptOrder: async (orderId) => {
-    await supabase
-      .from("orders")
-      .update({ status: "accepted", updated_at: new Date().toISOString() })
-      .eq("id", orderId);
-    toast.success("Order accepted");
-    get().fetchOrders();
-    get().fetchStats();
+  changeOrder: async (orderId, action, values) => {
+    const result = await transitionOrder(orderId, action, values);
+    if (result.success) {
+      toast.success(
+        {
+          accept: "Order accepted",
+          cancel: "Buyer refunded",
+          deliver: "Delivery sent for review",
+        }[action],
+      );
+      get().fetchOrders();
+      get().fetchStats();
+    }
+    return result;
   },
 
-  deliverOrder: async (orderId) => {
-    await supabase
-      .from("orders")
-      .update({
-        status: "delivered",
-        escrow_status: "delivered",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", orderId);
-    toast.success("Order marked as delivered");
-    get().fetchOrders();
-  },
+  acceptOrder: (orderId) => get().changeOrder(orderId, "accept"),
 
   // ORDER CHAT
   fetchOrderMessages: async (orderId) => {
@@ -191,8 +206,7 @@ const useSellerStore = create((set, get) => ({
       .single();
     if (!order) return null;
 
-    const receiverId =
-      user.id === order.buyer_id ? order.seller_id : order.buyer_id;
+    const receiverId = user.id === order.buyer_id ? order.seller_id : order.buyer_id;
 
     const { data, error } = await supabase
       .from("messages")
@@ -215,109 +229,32 @@ const useSellerStore = create((set, get) => ({
     return data;
   },
 
-  // DELIVERY WITH PROOF
   deliverOrderWithProof: async (orderId, proofFile, note = "") => {
-    const user = useAuthStore.getState().user;
-    if (!user) return { success: false };
-
-    try {
-      let proofUrl = null;
-      if (proofFile) {
-        const fileExt = proofFile.name.split(".").pop();
-        const filePath = `${user.id}/delivery-${Date.now()}.${fileExt}`;
-        const { data: upload } = await supabase.storage
-          .from("account-images")
-          .upload(filePath, proofFile);
-        if (upload) {
-          const {
-            data: { publicUrl },
-          } = supabase.storage.from("account-images").getPublicUrl(upload.path);
-          proofUrl = publicUrl;
-        }
-      }
-
-      await supabase
-        .from("orders")
-        .update({
-          status: "delivered",
-          escrow_status: "delivered",
-          payment_proof: proofUrl,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", orderId)
-        .eq("seller_id", user.id);
-
-      // Notify Buyer Real-Time
-      const { data: order } = await supabase
-        .from("orders")
-        .select("buyer_id, amount")
-        .eq("id", orderId)
-        .single();
-
-      if (order) {
-        await supabase.from("notifications").insert([
-          {
-            user_id: order.buyer_id,
-            title: "Order Delivered! 📦",
-            message: `Seller marked your order as delivered. Please inspect and confirm to complete.`,
-            type: "order",
-            link: "/dashboard/orders",
-            read: false,
-          },
-        ]);
-      }
-
-      toast.success("Order delivered with proof!");
-      get().fetchOrders();
-      return { success: true };
-    } catch (error) {
-      toast.error("Failed to deliver order");
+    const extensions = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+    const extension = extensions[proofFile?.type];
+    if (!extension || proofFile.size > 5 * 1024 * 1024) {
+      toast.error("Choose a PNG, JPEG or WebP image up to 5 MB.");
       return { success: false };
     }
+    const path = orderId + "/" + crypto.randomUUID() + "." + extension;
+    const { error } = await supabase.storage.from("order-proof").upload(path, proofFile);
+    if (error) {
+      toast.error("Couldn't upload proof. Your delivery has not been submitted.");
+      return { success: false };
+    }
+    return get().changeOrder(orderId, "deliver", { p_note: note, p_proof: path });
   },
 
-  // REJECT ORDER
-  rejectOrder: async (orderId, reason = "") => {
-    await supabase
-      .from("orders")
-      .update({
-        status: "cancelled",
-        escrow_status: "refunded",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", orderId);
-
-    toast.success("Order rejected");
-    get().fetchOrders();
-    get().fetchStats();
-  },
+  rejectOrder: (id, reason) => get().changeOrder(id, "cancel", { p_reason: reason }),
 
   // WITHDRAWAL REQUEST
   requestWithdrawal: async (amount, method) => {
-    const user = useAuthStore.getState().user;
-    const { stats } = get();
-
-    if (amount > stats.totalRevenue) {
-      toast.error("Insufficient balance");
-      return { success: false };
-    }
-
-    const { error } = await supabase.from("transactions").insert([
-      {
-        seller_id: user.id,
-        amount: -Math.abs(amount),
-        type: "withdrawal",
-        status: "pending",
-        description: `Withdrawal request via ${method}`,
-      },
-    ]);
-
-    if (error) {
-      toast.error("Withdrawal request failed");
-      return { success: false };
-    }
-
-    toast.success("Withdrawal request submitted!");
+    const result = await orderRequest("request_wallet_withdrawal", {
+      p_amount: amount,
+      p_method: method,
+    });
+    if (!result.success) return result;
+    toast.success("Withdrawal request submitted for review.");
     get().fetchTransactions();
     get().fetchStats();
     return { success: true };
@@ -341,10 +278,7 @@ const useSellerStore = create((set, get) => ({
         .eq("status", enable ? "active" : "hidden");
     }
 
-    await supabase
-      .from("profiles")
-      .update({ vacation_mode: enable })
-      .eq("id", user.id);
+    await supabase.from("profiles").update({ vacation_mode: enable }).eq("id", user.id);
     toast.success(
       enable
         ? "Vacation mode ON - All listings hidden"
@@ -416,7 +350,6 @@ const useSellerStore = create((set, get) => ({
       item_name: row.item_name || null,
       quantity: row.quantity || 1,
       status: "active",
-      approval_status: "approved",
     }));
 
     const { error } = await supabase.from("listings").insert(listingsToInsert);

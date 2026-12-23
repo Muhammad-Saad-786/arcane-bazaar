@@ -1,70 +1,16 @@
+import { listingFields } from "../lib/listingFields";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 
-let requestId = 0;
+import { searchTerm } from "../lib/catalog";
 
-const initialFilters = {
-  search: "",
-  game: "",
-  category: "",
-  type: "", // 'account' | 'topup' | 'currency' | 'boosting' | 'items' | ''
-  minPrice: "",
-  maxPrice: "",
-  server: "",
-  rank: "",
-  region: "",
-  platform: "",
-  serviceType: "",
-  deliveryMethod: "",
-  sortBy: "newest", // 'newest' | 'price-low' | 'price-high' | 'popular'
-  featured: false,
-  instantDelivery: false,
-};
-
-const useMarketplaceStore = create((set, get) => ({
+const useMarketplaceStore = create((set) => ({
   listings: [],
   games: [],
-  categories: [],
-  loading: false,
+  loading: true,
+  error: false,
   totalCount: 0,
-  currentPage: 1,
   pageSize: 15,
-  availableServers: [],
-  availablePlatforms: [],
-
-  filters: { ...initialFilters },
-
-  setFilter: (key, value) => {
-    set((state) => ({
-      filters: { ...state.filters, [key]: value },
-      currentPage: 1,
-    }));
-  },
-
-  setMultipleFilters: (newFilters) => {
-    set((state) => ({
-      filters: { ...state.filters, ...newFilters },
-      currentPage: 1,
-    }));
-  },
-
-  resetFilters: () => {
-    set((state) => ({
-      filters: {
-        ...initialFilters,
-        game: state.filters.game, // keep selected game if user only wants to reset filters
-      },
-      currentPage: 1,
-    }));
-  },
-
-  resetAll: () => {
-    set({
-      filters: { ...initialFilters },
-      currentPage: 1,
-    });
-  },
-
   fetchGames: async () => {
     const { data, error } = await supabase
       .from("games")
@@ -78,36 +24,17 @@ const useMarketplaceStore = create((set, get) => ({
     return data || [];
   },
 
-  fetchCategories: async (gameSlug) => {
-    let query = supabase
-      .from("listing_categories")
-      .select("*, game:games!inner(name, slug)");
-
-    if (gameSlug && gameSlug !== "all") {
-      query = query.eq("game.slug", gameSlug);
-    }
-
-    const { data, error } = await query.order("type", { ascending: true });
-    if (!error && data) {
-      set({ categories: data });
-    }
-    return data || [];
-  },
-
-  fetchListings: async () => {
-    const currentRequestId = ++requestId;
-    set({ loading: true });
-    const { filters, currentPage, pageSize } = get();
-
+  fetchListings: async ({ filters, currentPage, pageSize, signal }) => {
+    set({ loading: true, error: false });
     try {
       let query = supabase
         .from("listings")
         .select(
           `
-            *,
+            ${listingFields},
             game:games!inner(id, name, slug, icon),
             category:listing_categories!inner(id, name, slug, type),
-            seller:profiles(id, username, verified_seller, rating, avatar_url),
+            seller:profiles!seller_id(id, username, verified_seller, rating, avatar_url),
             images:listing_images(id, url, is_cover, sort_order)
           `,
           { count: "exact" },
@@ -122,11 +49,7 @@ const useMarketplaceStore = create((set, get) => ({
 
       // Category Type Tab filter (Accounts, Top-up, Boosting, Items)
       if (filters.type) {
-        if (filters.type === "topup" || filters.type === "currency") {
-          query = query.in("category.type", ["topup", "currency"]);
-        } else {
-          query = query.eq("category.type", filters.type);
-        }
+        query = query.eq("category.type", filters.type);
       }
 
       // Specific Category Slug filter
@@ -135,8 +58,8 @@ const useMarketplaceStore = create((set, get) => ({
       }
 
       // Search keyword filter
-      if (filters.search?.trim()) {
-        const term = filters.search.trim();
+      const term = searchTerm(filters.search);
+      if (term) {
         query = query.or(
           `title.ilike.%${term}%,description.ilike.%${term}%,item_name.ilike.%${term}%`,
         );
@@ -155,8 +78,7 @@ const useMarketplaceStore = create((set, get) => ({
       if (filters.region) query = query.eq("region", filters.region);
       if (filters.platform) query = query.eq("platform", filters.platform);
       if (filters.rank) query = query.eq("rank", filters.rank);
-      if (filters.serviceType)
-        query = query.eq("service_type", filters.serviceType);
+      if (filters.serviceType) query = query.eq("service_type", filters.serviceType);
       if (filters.deliveryMethod)
         query = query.eq("delivery_method", filters.deliveryMethod);
 
@@ -189,36 +111,19 @@ const useMarketplaceStore = create((set, get) => ({
       // Pagination
       const from = (currentPage - 1) * pageSize;
       const to = from + pageSize - 1;
-      query = query.range(from, to);
+      query = query.order("id").range(from, to).abortSignal(signal);
 
       const { data, count, error } = await query;
 
-      if (currentRequestId !== requestId) return;
+      if (signal.aborted) return;
       if (error) throw error;
-
-      // Extract unique servers & platforms for active filter dropdowns
-      const servers = [
-        ...new Set((data || []).map((l) => l.server).filter(Boolean)),
-      ];
-      const platforms = [
-        ...new Set((data || []).map((l) => l.platform).filter(Boolean)),
-      ];
-
-      set({
-        listings: data || [],
-        totalCount: count || 0,
-        availableServers: servers,
-        availablePlatforms: platforms,
-        loading: false,
-      });
+      set({ listings: data || [], totalCount: count || 0, loading: false });
     } catch (error) {
-      if (currentRequestId !== requestId) return;
+      if (signal.aborted) return;
       console.error("Marketplace fetch error:", error);
-      set({ listings: [], totalCount: 0, loading: false });
+      set({ error: true, listings: [], totalCount: 0, loading: false });
     }
   },
-
-  setPage: (page) => set({ currentPage: page }),
 }));
 
 export default useMarketplaceStore;

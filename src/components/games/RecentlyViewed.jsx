@@ -11,7 +11,7 @@ export default function RecentlyViewed() {
 
   useEffect(() => {
     fetchRecentlyViewed();
-  }, []);
+  }, [fetchRecentlyViewed]);
 
   if (loading) {
     return (

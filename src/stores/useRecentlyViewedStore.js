@@ -1,7 +1,8 @@
+import { listingFields } from "../lib/listingFields";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 
-const useRecentlyViewedStore = create((set, get) => ({
+const useRecentlyViewedStore = create((set) => ({
   items: [],
   loading: false,
 
@@ -63,9 +64,10 @@ const useRecentlyViewedStore = create((set, get) => ({
         const { data } = await supabase
           .from("listings")
           .select(
-            `*, game:games(name, slug, icon), category:listing_categories(name, type), images:listing_images(url, is_cover)`,
+            `${listingFields}, game:games(name, slug, icon), category:listing_categories(name, type), images:listing_images(url, is_cover)`,
           )
-          .in("id", ids);
+          .in("id", ids)
+          .eq("approval_status", "approved");
 
         // Sort by viewed order
         const sorted = ids
@@ -79,13 +81,13 @@ const useRecentlyViewedStore = create((set, get) => ({
       const { data } = await supabase
         .from("recently_viewed")
         .select(
-          `*, listing:listings(*, game:games(name, slug, icon), category:listing_categories(name, type), images:listing_images(url, is_cover))`,
+          `*, listing:listings(${listingFields}, game:games(name, slug, icon), category:listing_categories(name, type), images:listing_images(url, is_cover))`,
         )
         .eq("user_id", user.id)
         .order("viewed_at", { ascending: false })
         .limit(8);
 
-      const items = (data || []).map((item) => item.listing).filter(Boolean);
+      const items = (data || []).map((item) => item.listing).filter((listing) => listing?.approval_status === "approved");
       set({ items, loading: false });
     } catch (error) {
       console.error("Failed to fetch recently viewed:", error);

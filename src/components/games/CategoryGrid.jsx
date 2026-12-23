@@ -37,23 +37,21 @@ export default function CategoryGrid({ gameSlug }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    async function fetchCategories() {
+      let query = supabase
+        .from("listing_categories")
+        .select("*, game:games(name, slug)");
+
+      if (gameSlug && gameSlug !== "all") {
+        query = query.eq("game.slug", gameSlug);
+      }
+
+      const { data } = await query.order("type").limit(12);
+      setCategories(data || []);
+      setLoading(false);
+    }
     if (gameSlug) fetchCategories();
   }, [gameSlug]);
-
-  const fetchCategories = async () => {
-    setLoading(true);
-    let query = supabase
-      .from("listing_categories")
-      .select("*, game:games(name, slug)");
-
-    if (gameSlug && gameSlug !== "all") {
-      query = query.eq("game.slug", gameSlug);
-    }
-
-    const { data } = await query.order("type").limit(12);
-    setCategories(data || []);
-    setLoading(false);
-  };
 
   if (loading) {
     return (

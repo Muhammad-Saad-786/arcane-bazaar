@@ -1,15 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
-import {
-  HiOutlineStar,
-  HiOutlineGift,
-  HiOutlineCheck,
-  HiOutlineLockClosed,
-} from "react-icons/hi";
+import { HiOutlineGift, HiOutlineCheck, HiOutlineLockClosed } from "react-icons/hi";
 import useLoyaltyStore from "../../stores/useLoyaltyStore";
 import useAuthStore from "../../stores/useAuthStore";
 import GlassCard from "../../components/ui/GlassCard";
-import Spinner from "../../components/ui/Spinner";
+
 import SEO from "../../components/ui/SEO";
 import LoyaltyImage from "/public/icons/pages/points.png";
 const tiers = [
@@ -110,12 +105,12 @@ const achievements = [
 ];
 
 export default function Loyalty() {
-  const { getCurrentTier, getPoints, getNextTier, getTierProgress } =
+  const { getCurrentTier, getPoints, getTierProgress } =
     useLoyaltyStore();
   const { profile } = useAuthStore();
   const currentTier = getCurrentTier();
   const points = getPoints();
-  const nextTier = getNextTier();
+
   const progress = getTierProgress();
   const [activeTab, setActiveTab] = useState("overview");
 

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { HiOutlineEye, HiOutlineFire, HiOutlineStar } from "react-icons/hi";
+import { HiOutlineEye, HiOutlineStar } from "react-icons/hi";
 import useCurrencyStore from "../../stores/useCurrencyStore";
 
 export default function TrendingCard({ listing, index }) {

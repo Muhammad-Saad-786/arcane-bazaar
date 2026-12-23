@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { HiOutlineMail } from "react-icons/hi";
 import { FiGithub, FiYoutube, FiInstagram, FiTwitter } from "react-icons/fi";
 import { SiDiscord, SiTiktok } from "react-icons/si";
 import Logo from "../shared/Logo";
@@ -9,9 +8,9 @@ const footerLinks = {
     title: "Marketplace",
     links: [
       { label: "Browse All", href: "/marketplace" },
-      { label: "Game Accounts", href: "/marketplace?category=account" },
-      { label: "Top Up", href: "/marketplace?category=topup" },
-      { label: "Boosting", href: "/marketplace?category=boosting" },
+      { label: "Game Accounts", href: "/marketplace?type=account" },
+      { label: "Top Up", href: "/marketplace?type=topup" },
+      { label: "Boosting", href: "/marketplace?type=boosting" },
     ],
   },
   popular: {
@@ -27,18 +26,19 @@ const footerLinks = {
     title: "Support",
     links: [
       { label: "Help Center", href: "/help" },
-      { label: "Safety Center", href: "/safety" },
-      { label: "Report Issue", href: "/report" },
+      { label: "Order help", href: "/dashboard/orders" },
+      { label: "Trust and safety", href: "/safety" },
+      { label: "Contact support", href: "/dashboard/support" },
       { label: "Become a Seller", href: "/become-seller" },
     ],
   },
-  legal: {
-    title: "Legal",
+  account: {
+    title: "My account",
     links: [
-      { label: "Terms of Service", href: "/terms" },
-      { label: "Privacy Policy", href: "/privacy" },
-      { label: "Refund Policy", href: "/refund" },
-      { label: "Cookie Policy", href: "/cookies" },
+      { label: "Saved listings", href: "/saved" },
+      { label: "Messages", href: "/dashboard/messages" },
+      { label: "Wallet", href: "/dashboard/wallet" },
+      { label: "Seller dashboard", href: "/seller-dashboard" },
     ],
   },
 };
@@ -82,65 +82,18 @@ const socialLinks = [
   },
 ];
 
-const paymentMethods = [
-  { name: "Visa", icon: "/payments/visa.png" },
-  { name: "Mastercard", icon: "/payments/master-card.png" },
-  { name: "Apple Pay", icon: "/payments/apple-pay.png" },
-  { name: "Google Pay", icon: "/payments/google-pay.png" },
-  { name: "PayPal", icon: "/payments/paypal.png" },
-  { name: "Discover", icon: "/payments/discover.png" },
-  { name: "Amex", icon: "/payments/amex.png" },
-  { name: "BTC", icon: "/payments/btc.png" },
-];
 
 export default function Footer() {
   return (
     <footer className="bg-arcane-surface border-t border-arcane-border mt-auto">
-      {/* Payment Methods Bar */}
-      <div className="border-b border-arcane-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <span className="text-xs text-text-muted uppercase tracking-wider">
-              Accepted Payment Methods
-            </span>
-            <div className="flex items-center gap-3">
-              {/* Show 5 payment methods */}
-              {paymentMethods.slice(0, 5).map((method) => (
-                <div
-                  key={method.name}
-                  className="h-8 brightness-100 opacity-100"
-                  title={method.name}
-                >
-                  <img
-                    src={method.icon}
-                    alt={method.name}
-                    className="h-full w-auto object-contain"
-                    onError={(e) => {
-                      e.target.style.display = "none";
-                    }}
-                  />
-                </div>
-              ))}
-              {/* +X More badge */}
-              <div className="h-8 px-3 flex items-center justify-center rounded-lg bg-arcane-dark border border-arcane-border">
-                <span className="text-xs text-text-muted font-medium">
-                  +{paymentMethods.length - 5} more
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* Main Footer Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-8">
           {/* Brand */}
           <div className="col-span-2 sm:col-span-3 lg:col-span-1">
             <Logo size="md" />
             <p className="mt-3 text-text-muted text-sm leading-relaxed">
-              The trusted global marketplace for gaming accounts, currency, and
-              services. Protected by escrow. Trusted by millions.
+              Browse gaming accounts, currency, top-ups, items and boosting services.
             </p>
 
             {/* Google Badge */}
@@ -215,32 +168,7 @@ export default function Footer() {
             © {new Date().getFullYear()} Arcane Bazaar. All rights reserved. Not
             affiliated with any game publisher.
           </p>
-          <div className="flex items-center gap-4">
-            <Link
-              to="/terms"
-              className="text-xs text-text-muted hover:text-white transition-colors"
-            >
-              Terms
-            </Link>
-            <Link
-              to="/privacy"
-              className="text-xs text-text-muted hover:text-white transition-colors"
-            >
-              Privacy
-            </Link>
-            <Link
-              to="/refund"
-              className="text-xs text-text-muted hover:text-white transition-colors"
-            >
-              Refunds
-            </Link>
-            <Link
-              to="/cookies"
-              className="text-xs text-text-muted hover:text-white transition-colors"
-            >
-              Cookies
-            </Link>
-          </div>
+          <Link to="/help/article/refund-return-policy" className="text-xs text-text-muted hover:text-white">Refunds and returns</Link>
         </div>
       </div>
     </footer>

@@ -1,19 +1,12 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import {
-  HiOutlineStar,
-  HiOutlineShieldCheck,
-  HiOutlineUser,
-  HiOutlineBadgeCheck,
-  HiOutlineClock,
-  HiOutlineCheck,
-} from "react-icons/hi";
+import { HiOutlineBadgeCheck } from "react-icons/hi";
 import { supabase } from "../../lib/supabase";
 import useAuthStore from "../../stores/useAuthStore";
 import useSellerStore from "../../stores/useSellerStore";
 import GlassCard from "../../components/ui/GlassCard";
 import Spinner from "../../components/ui/Spinner";
-import LoyaltyBadge from "../../components/ui/LoyaltyBadge";
+
 
 const sellerLevels = [
   { name: "New Seller", min: 0, icon: "🌱", color: "text-green-400" },
@@ -29,21 +22,20 @@ export default function SellerProfile() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    async function fetchReviews() {
+      const { data } = await supabase
+        .from("reviews")
+        .select(
+          `*, reviewer:profiles!reviewer_id(username, avatar_url), listing:listings(title, game:games(name))`,
+        )
+        .eq("seller_id", profile?.id)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      setReviews(data || []);
+      setLoading(false);
+    }
     fetchReviews();
-  }, []);
-
-  const fetchReviews = async () => {
-    const { data } = await supabase
-      .from("reviews")
-      .select(
-        `*, reviewer:profiles(username, avatar_url), listing:listings(title, game:games(name))`,
-      )
-      .eq("seller_id", profile?.id)
-      .order("created_at", { ascending: false })
-      .limit(20);
-    setReviews(data || []);
-    setLoading(false);
-  };
+  }, [profile?.id]);
 
   const sellerLevel =
     sellerLevels.findLast((l) => (stats.completedOrders || 0) >= l.min) ||

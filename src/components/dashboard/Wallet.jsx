@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { motion } from "framer-motion";
 import {
-  HiOutlineWallet,
+  HiOutlineCreditCard,
   HiOutlineArrowUp,
   HiOutlineArrowDown,
   HiOutlineRefresh,
@@ -13,7 +13,6 @@ import Button from "../../components/ui/Button";
 
 export default function Wallet() {
   const {
-    wallet,
     transactions,
     loading,
     fetchWallet,
@@ -22,9 +21,8 @@ export default function Wallet() {
   } = useWalletStore();
 
   useEffect(() => {
-    fetchWallet();
-    fetchTransactions();
-  }, []);
+    fetchWallet().then(fetchTransactions);
+  }, [fetchWallet, fetchTransactions]);
 
   if (loading) {
     return (
@@ -47,7 +45,7 @@ export default function Wallet() {
       {/* Balance Card */}
       <GlassCard className="p-6 sm:p-8 text-center">
         <div className="w-16 h-16 rounded-2xl bg-arcane-gold/10 flex items-center justify-center mx-auto mb-4">
-          <HiOutlineWallet className="w-8 h-8 text-arcane-gold" />
+          <HiOutlineCreditCard className="w-8 h-8 text-arcane-gold" />
         </div>
         <p className="text-text-muted text-sm">Available Balance</p>
         <p className="text-4xl sm:text-5xl font-extrabold text-arcane-gold mt-2">

@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { HiOutlineSearch, HiOutlineX, HiOutlineFire } from "react-icons/hi";
+import useNavbarStore from "../../stores/useNavbarStore";
 import useSearchStore from "../../stores/useSearchStore";
 import useCurrencyStore from "../../stores/useCurrencyStore";
 import Skeleton from "../ui/Skeleton";
@@ -21,46 +22,40 @@ export default function SmartSearch() {
   const inputRef = useRef(null);
   const containerRef = useRef(null);
   const navigate = useNavigate();
-  const location = useLocation();
+
   const { formatPrice } = useCurrencyStore();
 
   const {
     query,
     results,
-    popularGames,
-    popularCategories,
+    error,
     loading,
-    showResults,
     setQuery,
     clearSearch,
     closeResults,
-    fetchPopularItems,
   } = useSearchStore();
 
-  useEffect(() => {
-    fetchPopularItems();
-  }, []);
+  const { games, allCategories } = useNavbarStore();
+  const popularGames = games.slice(0, 8);
+  const popularCategories = allCategories.slice(0, 8);
+  const matchingGames = games.filter(g => g.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5);
 
-  // Close search automatically whenever the route / location changes
-  useEffect(() => {
-    closeResults();
-    setFocused(false);
-    inputRef.current?.blur();
-  }, [location.pathname, location.search]);
+
 
   useEffect(() => {
     const handleClick = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      if (containerRef.current?.offsetWidth && !containerRef.current.contains(e.target)) {
         closeResults();
         setFocused(false);
       }
     };
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
+  }, [closeResults]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (!inputRef.current?.offsetWidth) return;
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
         e.preventDefault();
         inputRef.current?.focus();
@@ -73,7 +68,7 @@ export default function SmartSearch() {
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [closeResults]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -98,11 +93,12 @@ export default function SmartSearch() {
         <div className="relative">
           <HiOutlineSearch className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white" />
           <input
-            ref={inputRef}
+            ref={inputRef} aria-label="Search games and listings" maxLength={100}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => {
+              if (query.trim().length >= 2) setQuery(query);
               setFocused(true);
             }}
             placeholder="Search games, accounts, items..."
@@ -111,7 +107,7 @@ export default function SmartSearch() {
           {query && (
             <button
               type="button"
-              onClick={clearSearch}
+              aria-label="Clear search" onClick={clearSearch}
               className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-white hover:text-white rounded-lg hover:bg-arcane-border transition-all"
             >
               <HiOutlineX className="w-4 h-4" />
@@ -129,7 +125,7 @@ export default function SmartSearch() {
 
       {/* Results Dropdown */}
       <AnimatePresence>
-        {(showResults || focused) && (
+        {focused && (
           <motion.div
             initial={{ opacity: 0, y: -10, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -139,7 +135,14 @@ export default function SmartSearch() {
           >
             {query.length >= 2 ? (
               <div className="p-2">
-                {loading ? (
+                {matchingGames.map(game =>
+                  <Link key={game.id} to={"/marketplace?game=" + encodeURIComponent(game.slug)} onClick={handleItemSelect}
+                    className="flex gap-3 items-center p-3 hover:bg-arcane-surface rounded-xl text-sm">
+                    {game.icon && <img className="w-8 h-8 object-contain" src={game.icon} alt="" />}
+                    {game.name}<span className="text-xs text-amber-300 ml-auto">Browse game</span>
+                  </Link>
+                )}
+                {error ? <p role="alert" className="p-4 text-sm">Listing search is unavailable. <button className="underline" onClick={() => setQuery(query)}>Retry</button></p> : loading ? (
                   <div className="p-4 space-y-3">
                     {[...Array(3)].map((_, i) => (
                       <div key={i} className="flex gap-3">
@@ -151,7 +154,7 @@ export default function SmartSearch() {
                       </div>
                     ))}
                   </div>
-                ) : results.length === 0 ? (
+                ) : results.length === 0 ? matchingGames.length ? null : (
                   <div className="p-8 text-center">
                     <HiOutlineSearch className="w-10 h-10 text-text-muted mx-auto mb-3" />
                     <p className="text-text-secondary text-sm">
@@ -179,7 +182,7 @@ export default function SmartSearch() {
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-xl">
-                              {item.game?.icon || "🎮"}
+                              {item.game?.icon ? <img src={item.game.icon} alt="" className="w-8 h-8" /> : null}
                             </div>
                           )}
                         </div>

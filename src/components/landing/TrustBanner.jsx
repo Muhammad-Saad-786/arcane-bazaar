@@ -9,23 +9,23 @@ import {
 const features = [
   {
     icon: HiOutlineShieldCheck,
-    title: "Secure Escrow",
-    desc: "Payment held until delivery confirmed",
+    title: "Order tracking",
+    desc: "Follow each order in your dashboard",
   },
   {
     icon: HiOutlineRefresh,
-    title: "Instant Delivery",
-    desc: "Get your account within minutes",
+    title: "Delivery options",
+    desc: "Check the delivery method before buying",
   },
   {
     icon: HiOutlineSupport,
-    title: "24/7 Support",
-    desc: "Help whenever you need it",
+    title: "Order support",
+    desc: "Open a dispute from your orders",
   },
   {
     icon: HiOutlineLockClosed,
-    title: "Verified Sellers",
-    desc: "KYC verified trusted sellers",
+    title: "Seller profiles",
+    desc: "Read feedback and check verification badges",
   },
 ];
 
@@ -39,7 +39,7 @@ export default function TrustBanner() {
             <span className="text-arcane-gold-light">Arcane Bazaar</span>
           </h2>
           <p className="text-text-muted text-sm mt-2">
-            The safest way to trade gaming accounts
+            Tools for buying and selling digital goods
           </p>
         </div>
 

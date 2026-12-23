@@ -3,7 +3,7 @@ import { HiOutlineSearch } from "react-icons/hi";
 import useCreateListingStore from "../../stores/useCreateListingStore";
 
 export default function GameSelectStep() {
-  const { games, formData, updateField, nextStep, fetchCategories } =
+  const { games, updateField, nextStep, fetchCategories } =
     useCreateListingStore();
   const [search, setSearch] = useState("");
 
@@ -11,10 +11,14 @@ export default function GameSelectStep() {
     g.name.toLowerCase().includes(search.toLowerCase()),
   );
 
-  const handleSelect = (game) => {
+  const [selecting, setSelecting] = useState(false);
+  const handleSelect = async (game) => {
+    if (selecting) return;
+    setSelecting(true);
     updateField("game_id", game.id);
-    fetchCategories(game.id);
-    nextStep();
+    await fetchCategories(game.id);
+    setSelecting(false);
+    if (useCreateListingStore.getState().formData.game_id === game.id && useCreateListingStore.getState().currentStep === 1) nextStep();
   };
 
   return (
@@ -39,7 +43,7 @@ export default function GameSelectStep() {
         {filtered.map((game) => (
           <button
             key={game.id}
-            onClick={() => handleSelect(game)}
+            disabled={selecting} onClick={() => handleSelect(game)}
             className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-[#1E1D24] border border-[#2A2932] hover:border-arcane-gold/50 hover:bg-arcane-gold/5 transition-all group"
           >
             <div className="w-12 h-12 rounded-xl bg-[#141319] flex items-center justify-center overflow-hidden">

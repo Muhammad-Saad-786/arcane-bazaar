@@ -22,12 +22,12 @@ export default function UserMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
   const { user, profile, signOut } = useAuthStore();
-  const { wallet, fetchWallet, formatBalance } = useWalletStore();
+  const { fetchWallet, formatBalance } = useWalletStore();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (user) fetchWallet();
-  }, [user]);
+    if (isOpen && user) fetchWallet();
+  }, [user, isOpen, fetchWallet]);
 
   useEffect(() => {
     const handleClick = (e) => {
@@ -47,12 +47,14 @@ export default function UserMenu() {
     navigate("/");
   };
 
-  const isSeller = profile?.is_seller_verified || profile?.role === "seller";
+  const isSeller = profile?.is_seller_verified || profile?.role === "admin";
 
   return (
     <div ref={dropdownRef} className="relative">
       {/* Avatar Button */}
       <button
+        aria-label="Account options"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-arcane-surface transition-all border border-transparent hover:border-arcane-border hover:cursor-pointer"
       >
@@ -132,6 +134,14 @@ export default function UserMenu() {
 
               {/* Menu Items - Main */}
               <div className="p-2">
+                <Link
+                  to={profile?.role === "admin" ? "/safety/review" : "/safety"}
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-white hover:bg-arcane-surface"
+                >
+                  <HiOutlineBadgeCheck className="w-5 h-5" />{" "}
+                  {profile?.role === "admin" ? "Safety review queue" : "Trust and safety"}
+                </Link>
                 <Link
                   to="/dashboard/orders"
                   onClick={() => setIsOpen(false)}

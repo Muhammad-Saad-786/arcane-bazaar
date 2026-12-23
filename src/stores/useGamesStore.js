@@ -1,3 +1,4 @@
+import { listingFields } from "../lib/listingFields";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 
@@ -33,7 +34,7 @@ const useGamesStore = create((set, get) => ({
     let query = supabase
       .from("listings")
       .select(
-        `*, game:games(name, slug, icon), category:listing_categories(name, type), images:listing_images(url, is_cover)`,
+        `${listingFields}, game:games(name, slug, icon), category:listing_categories(name, type), images:listing_images(url, is_cover)`,
       )
       .eq("status", "active")
       .eq("approval_status", "approved")

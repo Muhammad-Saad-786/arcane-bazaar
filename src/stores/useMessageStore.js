@@ -1,8 +1,12 @@
+import { watchRows } from "../lib/realtime";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
 
 let messageSubscription = null;
+let threadRequest = 0;
+let conversationRequest = 0;
+let session = 0;
 
 const useMessageStore = create((set, get) => ({
   conversations: [], // Array of unique user threads
@@ -15,6 +19,7 @@ const useMessageStore = create((set, get) => ({
   // Fetch all conversation threads for current user
   fetchConversations: async (currentUserId) => {
     if (!currentUserId) return;
+    const request = ++conversationRequest;
     set({ loading: true });
     try {
       const { data, error } = await supabase
@@ -36,6 +41,7 @@ const useMessageStore = create((set, get) => ({
 
       if (error) throw error;
 
+      if (request !== conversationRequest) return;
       // Group into unique conversations by peer user ID
       const map = new Map();
       let totalUnread = 0;
@@ -67,6 +73,7 @@ const useMessageStore = create((set, get) => ({
         loading: false,
       });
     } catch (err) {
+      if (request !== conversationRequest) return;
       console.error("fetchConversations error:", err);
       set({ loading: false });
     }
@@ -75,9 +82,11 @@ const useMessageStore = create((set, get) => ({
   // Fetch messages with a specific peer
   fetchMessagesWithPeer: async (currentUserId, peerId) => {
     if (!currentUserId || !peerId) return;
+    const orderId = get().activeConversation?.orderId;
+    const request = ++threadRequest;
     set({ messagesLoading: true });
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from("messages")
         .select(
           `
@@ -90,29 +99,51 @@ const useMessageStore = create((set, get) => ({
           `and(sender_id.eq.${currentUserId},receiver_id.eq.${peerId}),and(sender_id.eq.${peerId},receiver_id.eq.${currentUserId})`,
         )
         .order("created_at", { ascending: true });
+      if (orderId) query = query.eq("order_id", orderId);
+      const { data, error } = await query;
 
       if (error) throw error;
 
-      set({ activeMessages: data || [], messagesLoading: false });
+      if (request !== threadRequest || get().activeConversation?.id !== peerId) return;
+      const ids = new Set(data.map((m) => m.id));
+      set({
+        activeMessages: [...data, ...get().activeMessages.filter((m) => !ids.has(m.id))],
+        messagesLoading: false,
+      });
 
-      // Mark incoming unread messages as read
-      await supabase
-        .from("messages")
-        .update({ read: true })
-        .eq("sender_id", peerId)
-        .eq("receiver_id", currentUserId)
-        .eq("read", false);
+      // Leave unread messages from other orders with the same peer untouched.
+      const unread = data.filter((m) => m.receiver_id === currentUserId && !m.read);
+      if (unread.length) {
+        const { error: readError } = await supabase
+          .from("messages")
+          .update({ read: true })
+          .eq("receiver_id", currentUserId)
+          .in(
+            "id",
+            unread.map((m) => m.id),
+          );
+        if (readError) throw readError;
+      }
 
+      if (request !== threadRequest) return;
       // Recalculate unread badge
       get().fetchConversations(currentUserId);
     } catch (err) {
+      if (request !== threadRequest) return;
       console.error("fetchMessagesWithPeer error:", err);
       set({ messagesLoading: false });
     }
   },
 
   // Send a message
-  sendMessage: async ({ senderId, receiverId, content, listingId = null }) => {
+  sendMessage: async ({
+    senderId,
+    receiverId,
+    content,
+    listingId = null,
+    orderId = null,
+  }) => {
+    const currentSession = session;
     if (!content?.trim() || !senderId || !receiverId) return false;
     try {
       const { data, error } = await supabase
@@ -122,7 +153,8 @@ const useMessageStore = create((set, get) => ({
             sender_id: senderId,
             receiver_id: receiverId,
             content: content.trim(),
-            listing_id: listingId,
+            ...(orderId ? { order_id: orderId } : {}),
+            ...(listingId ? { listing_id: listingId } : {}),
             read: false,
           },
         ])
@@ -137,9 +169,14 @@ const useMessageStore = create((set, get) => ({
 
       if (error) throw error;
 
+      if (currentSession !== session) return true;
       // Append to active chat if communicating with current peer
       const currentActive = get().activeConversation;
-      if (currentActive?.id === receiverId) {
+      if (
+        currentActive?.id === receiverId &&
+        (!currentActive.orderId || currentActive.orderId === data.order_id) &&
+        !get().activeMessages.some((m) => m.id === data.id)
+      ) {
         set((state) => ({
           activeMessages: [...state.activeMessages, data],
         }));
@@ -155,69 +192,73 @@ const useMessageStore = create((set, get) => ({
   },
 
   setActiveConversation: (peerProfile) => {
-    set({ activeConversation: peerProfile });
+    ++threadRequest;
+    set({ activeConversation: peerProfile, activeMessages: [], messagesLoading: false });
   },
 
   // Real-time subscription for incoming chat messages
   subscribeToMessages: (currentUserId) => {
     if (!currentUserId || messageSubscription) return;
 
-    messageSubscription = supabase
-      .channel(`public:messages:user_${currentUserId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-          filter: `receiver_id=eq.${currentUserId}`,
-        },
-        async (payload) => {
-          const newMsg = payload.new;
-          const activePeer = get().activeConversation;
+    const currentSession = ++session;
+    messageSubscription = watchRows(
+      supabase,
+      "messages",
+      "receiver_id",
+      currentUserId,
+      async (payload) => {
+        if (currentSession !== session) return;
+        const newMsg = payload.new;
+        const activePeer = get().activeConversation;
 
-          // If active chat is currently open with the sender
-          if (activePeer && activePeer.id === newMsg.sender_id) {
-            // Fetch sender profile details to append cleanly
-            const { data: senderData } = await supabase
-              .from("profiles")
-              .select("id, username, avatar_url")
-              .eq("id", newMsg.sender_id)
-              .single();
-
-            const fullMsg = { ...newMsg, sender: senderData };
-
-            set((state) => ({
-              activeMessages: [...state.activeMessages, fullMsg],
-            }));
-
-            // Auto-mark as read
-            await supabase
-              .from("messages")
-              .update({ read: true })
-              .eq("id", newMsg.id);
-          } else {
-            // Increment unread and display toast banner
-            set((state) => ({ unreadCount: state.unreadCount + 1 }));
-            toast("You have a new message!", {
-              icon: "💬",
-              style: {
-                background: "#1E1D24",
-                color: "#fff",
-                border: "1px solid #2A2932",
-              },
-            });
+        // If active chat is currently open with the sender
+        if (
+          activePeer?.id === newMsg.sender_id &&
+          (!activePeer.orderId || activePeer.orderId === newMsg.order_id)
+        ) {
+          if (!get().activeMessages.some((m) => m.id === newMsg.id)) {
+            set((state) => ({ activeMessages: [...state.activeMessages, newMsg] }));
           }
+          // Auto-mark as read
+          await supabase.from("messages").update({ read: true }).eq("id", newMsg.id);
+        } else {
+          // Increment unread and display toast banner
+          set((state) => ({ unreadCount: state.unreadCount + 1 }));
+          toast("You have a new message!", {
+            icon: "💬",
+            style: {
+              background: "#1E1D24",
+              color: "#fff",
+              border: "1px solid #2A2932",
+            },
+          });
+        }
 
-          get().fetchConversations(currentUserId);
-        },
-      )
-      .subscribe();
+        if (currentSession === session) get().fetchConversations(currentUserId);
+      },
+      () => {
+        const peer = get().activeConversation;
+        if (peer) get().fetchMessagesWithPeer(currentUserId, peer.id);
+        else get().fetchConversations(currentUserId);
+      },
+      ["INSERT"],
+    );
   },
 
   unsubscribeFromMessages: () => {
+    ++session;
+    ++threadRequest;
+    ++conversationRequest;
+    set({
+      activeMessages: [],
+      activeConversation: null,
+      conversations: [],
+      unreadCount: 0,
+      messagesLoading: false,
+      loading: false,
+    });
     if (messageSubscription) {
-      supabase.removeChannel(messageSubscription);
+      messageSubscription();
       messageSubscription = null;
     }
   },

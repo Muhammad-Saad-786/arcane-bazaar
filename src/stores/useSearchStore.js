@@ -1,63 +1,43 @@
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
+import { searchTerm } from "../lib/catalog";
 
+let timer;
+let request;
 const useSearchStore = create((set, get) => ({
   query: "",
   results: [],
-  popularGames: [],
-  popularCategories: [],
   loading: false,
-  showResults: false,
-
-  fetchPopularItems: async () => {
-    // Fetch games
-    const { data: games } = await supabase
-      .from("games")
-      .select("*")
-      .eq("is_active", true)
-      .order("sort_order")
-      .limit(8);
-
-    // Fetch categories
-    const { data: categories } = await supabase
-      .from("listing_categories")
-      .select("*, game:games(name, slug, icon)")
-      .limit(8);
-
-    set({ popularGames: games || [], popularCategories: categories || [] });
+  error: false,
+  setQuery(query) {
+    get().closeResults();
+    const term = searchTerm(query);
+    set({ query, loading: term.length >= 2, results: [], error: false });
+    if (term.length < 2) return;
+    const controller = new AbortController();
+    request = controller;
+    timer = setTimeout(async () => {
+      const { data, error } = await supabase
+        .from("listings")
+        .select(
+          "id,title,price,game:games(name,icon),category:listing_categories(type),images:listing_images(url,is_cover)",
+        )
+        .eq("status", "active")
+        .eq("approval_status", "approved")
+        .or(`title.ilike.%${term}%,description.ilike.%${term}%`)
+        .order("views", { ascending: false })
+        .limit(6)
+        .abortSignal(controller.signal);
+      if (!controller.signal.aborted)
+        set({ results: data || [], error: !!error, loading: false });
+    }, 240);
   },
-
-  setQuery: (query) => {
-    set({ query });
-    if (query.length >= 2) {
-      get().search(query);
-    } else if (query.length === 0) {
-      set({ results: [], showResults: false });
-    }
+  clearSearch: () => get().setQuery(""),
+  closeResults() {
+    clearTimeout(timer);
+    request?.abort();
+    set({ loading: false });
   },
-
-  search: async (query) => {
-    set({ loading: true, showResults: true });
-
-    const { data } = await supabase
-      .from("listings")
-      .select(
-        `*, game:games(name, slug, icon), category:listing_categories(name, type), images:listing_images(url, is_cover)`,
-      )
-      .eq("status", "active")
-      .eq("approval_status", "approved")
-      .or(`title.ilike.%${query}%,description.ilike.%${query}%`)
-      .order("views", { ascending: false })
-      .limit(6);
-
-    set({ results: data || [], loading: false });
-  },
-
-  clearSearch: () => {
-    set({ query: "", results: [], showResults: false });
-  },
-
-  closeResults: () => set({ showResults: false }),
 }));
 
 export default useSearchStore;

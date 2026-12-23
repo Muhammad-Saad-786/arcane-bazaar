@@ -1,16 +1,16 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  HiOutlineHeart,
-  HiHeart,
   HiOutlineLightningBolt,
   HiOutlineStar,
   HiOutlineShieldCheck,
   HiOutlineCube,
   HiOutlineArrowNarrowRight,
   HiOutlineClock,
-  HiCheckCircle,
 } from "react-icons/hi";
+import { deliveryLabel } from "../../lib/catalog";
+import ListingImage from "./ListingImage";
+import SaveButton from "./SaveButton";
 import useCurrencyStore from "../../stores/useCurrencyStore";
 
 export default function ListingCard({ listing }) {
@@ -19,12 +19,7 @@ export default function ListingCard({ listing }) {
   const isSold = listing.status === "sold";
   const categoryType = listing.category?.type || "account";
 
-  // Format rating percentage (e.g. 99.8%) and review count
-  const sellerRatingPercent = listing.seller?.rating
-    ? (listing.seller.rating * 20).toFixed(0)
-    : "100";
-  const reviewCount =
-    listing.seller?.review_count || listing.seller?.total_sales || 12;
+  const rating = Number(listing.seller?.rating);
 
   const renderPrice = () => {
     if (isSold) return "SOLD";
@@ -43,7 +38,7 @@ export default function ListingCard({ listing }) {
         const maxPrice = Math.max(...prices);
         return minPrice === maxPrice
           ? formatPrice(minPrice)
-          : `${formatPrice(minPrice)} - ${formatPrice(maxPrice)}`;
+          : "From " + formatPrice(minPrice);
       }
     }
 
@@ -57,33 +52,19 @@ export default function ListingCard({ listing }) {
       transition={{ duration: 0.2 }}
       className="h-full"
     >
-      <Link to={`/listing/${listing.id}`} className="block h-full group">
+      <article className="relative h-full group">
+        <div className="absolute right-2 top-2 z-20">
+          <SaveButton listing={listing} />
+        </div>
         <div className="h-full flex flex-col justify-between bg-[#18171E] hover:bg-[#1E1D24] border border-[#2A2932] hover:border-arcane-gold/50 rounded-2xl p-3 sm:p-3.5 transition-all duration-300 shadow-md hover:shadow-xl hover:shadow-black/50 relative overflow-hidden">
           <div>
             {/* Thumbnail Box */}
             <div className="aspect-[16/10] rounded-xl bg-[#141319] overflow-hidden mb-3 relative border border-[#2A2932]/60">
-              {listing.images?.[0]?.url ? (
-                <img
-                  src={listing.images[0].url}
-                  alt={listing.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-[#141319]/80">
-                  {listing.game?.icon ? (
-                    <img
-                      src={listing.game.icon}
-                      alt=""
-                      className="w-10 h-10 opacity-30 object-contain"
-                    />
-                  ) : (
-                    <span className="text-3xl opacity-25">🎮</span>
-                  )}
-                </div>
-              )}
-
+              <div className="h-full grid place-items-center">
+                <ListingImage listing={listing} />
+              </div>
               {/* Status & Delivery Badges */}
-              <div className="absolute top-2 left-2 flex flex-col gap-1 z-10">
+              <div className="absolute top-2 left-2 flex flex-col gap-1">
                 {isSold && (
                   <span className="px-2 py-0.5 bg-red-500/90 text-white text-[10px] font-bold rounded-md shadow-sm uppercase tracking-wider">
                     SOLD
@@ -94,8 +75,7 @@ export default function ListingCard({ listing }) {
                     PENDING
                   </span>
                 )}
-                {(listing.instant_delivery ||
-                  listing.delivery_type === "instant") && (
+                {(listing.instant_delivery || listing.delivery_type === "instant") && (
                   <span className="inline-flex items-center gap-0.5 px-2 py-0.5 bg-emerald-500/90 backdrop-blur-md text-white text-[10px] font-bold rounded-md shadow-sm uppercase tracking-wider">
                     <HiOutlineLightningBolt className="w-3 h-3" /> Instant
                   </span>
@@ -103,7 +83,7 @@ export default function ListingCard({ listing }) {
               </div>
 
               {/* Category Indicator Tag */}
-              <div className="absolute bottom-2 left-2 z-10">
+              <div className="absolute bottom-2 left-2 max-w-[90%] truncate">
                 <span className="px-2 py-0.5 rounded-md bg-[#141319]/90 backdrop-blur-sm border border-[#2A2932] text-arcane-gold text-[10px] font-semibold capitalize tracking-wide">
                   {listing.category?.name || categoryType}
                 </span>
@@ -123,16 +103,19 @@ export default function ListingCard({ listing }) {
               {listing.server && (
                 <>
                   <span>•</span>
-                  <span className="truncate text-gray-400">
-                    [{listing.server}]
-                  </span>
+                  <span className="truncate text-gray-400">[{listing.server}]</span>
                 </>
               )}
             </div>
 
             {/* Title */}
             <h3 className="text-xs sm:text-sm font-semibold text-white group-hover:text-arcane-gold transition-colors line-clamp-2 leading-snug mb-2">
-              {listing.title}
+              <Link
+                to={`/listing/${listing.id}`}
+                className="after:absolute after:inset-0 after:z-10 focus-visible:after:ring-2 focus-visible:after:ring-amber-400"
+              >
+                {listing.title}
+              </Link>
             </h3>
 
             {/* Specifications Snippet */}
@@ -170,9 +153,7 @@ export default function ListingCard({ listing }) {
 
               {categoryType === "boosting" && (
                 <div className="flex items-center gap-1 text-[10px] text-text-muted bg-[#141319] px-2 py-0.5 rounded border border-[#2A2932] w-fit">
-                  <span className="text-white font-medium">
-                    {listing.rank || "Start"}
-                  </span>
+                  <span className="text-white font-medium">{listing.rank || "Start"}</span>
                   <HiOutlineArrowNarrowRight className="w-3 h-3 text-arcane-gold" />
                   <span className="text-arcane-gold font-bold">
                     {listing.target_rank || "Goal"}
@@ -183,8 +164,8 @@ export default function ListingCard({ listing }) {
               {categoryType === "items" && (
                 <div className="flex items-center gap-1 text-[10px] text-text-muted">
                   <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#141319] border border-[#2A2932] text-gray-300">
-                    <HiOutlineCube className="w-3 h-3 text-arcane-gold" />{" "}
-                    Stock: {listing.quantity || 1}
+                    <HiOutlineCube className="w-3 h-3 text-arcane-gold" /> Stock:{" "}
+                    {listing.quantity || 1}
                   </span>
                   {listing.delivery_method && (
                     <span className="capitalize text-gray-400 truncate">
@@ -199,57 +180,44 @@ export default function ListingCard({ listing }) {
           {/* Style Seller & Reputation Footer */}
           <div className="pt-2.5 border-t border-[#2A2932]/70">
             <div className="flex items-center justify-between text-[11px] text-text-muted mb-2">
-              {/* Seller Avatar + Online badge */}
-              <div className="flex items-center gap-1.5 min-w-0">
-                <div className="relative w-4 h-4 rounded-full bg-arcane-gold flex items-center justify-center overflow-hidden shrink-0">
-                  <Link
-                    to={`/seller/${listing.seller?.username}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="flex items-center gap-1.5 min-w-0 group/seller"
-                  >
-                    {listing.seller?.avatar_url ? (
-                      <img
-                        src={listing.seller.avatar_url}
-                        alt=""
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-[8px] font-bold text-arcane-gold">
-                        {listing.seller?.username?.charAt(0).toUpperCase() ||
-                          "S"}
-                      </span>
-                    )}
-                  </Link>
-                  <span className="absolute bottom-0 right-0 w-1 h-1 rounded-full bg-emerald-500" />
-                </div>
-                <span className="truncate text-white transition-colors font-medium  text-[11px]">
-                  <Link
-                    to={`/seller/${listing.seller?.username}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="flex items-center gap-1.5 min-w-0 group/seller"
-                  >
-                    {listing.seller?.username || "Verified Seller"}
-                  </Link>
-                </span>
-                {listing.seller?.verified_seller && (
-                  <HiOutlineShieldCheck
-                    className="w-3.5 h-3.5 text-blue-400 shrink-0"
-                    title="Verified Seller"
-                  />
+              {listing.seller?.username ? (
+                <Link
+                  className="relative z-20 min-w-0 flex gap-1 items-center hover:underline"
+                  to={"/seller/" + encodeURIComponent(listing.seller.username)}
+                >
+                  {listing.seller.avatar_url && (
+                    <img
+                      loading="lazy"
+                      className="w-5 h-5 rounded-full object-cover"
+                      src={listing.seller.avatar_url}
+                      alt=""
+                    />
+                  )}
+                  <span className="truncate text-white">{listing.seller.username}</span>
+                  {listing.seller.verified_seller && (
+                    <HiOutlineShieldCheck
+                      title="Verified seller"
+                      className="text-blue-400 shrink-0"
+                    />
+                  )}
+                </Link>
+              ) : (
+                <span>Seller</span>
+              )}
+              <span className="flex gap-1 items-center shrink-0 ml-1">
+                {rating > 0 ? (
+                  <>
+                    <HiOutlineStar className="text-amber-300" />
+                    {rating.toFixed(1)}
+                  </>
+                ) : (
+                  "Unrated"
                 )}
-              </div>
-
-              {/* Rating + Feedback Count */}
-              <div className="flex items-center gap-1 shrink-0 text-[10px]">
-                <span className="text-emerald-400 font-bold">
-                  {sellerRatingPercent}%
-                </span>
-                <span className="text-text-muted">({reviewCount})</span>
-              </div>
+              </span>
             </div>
 
             {/* Price & Delivery Time */}
-            <div className="flex items-end justify-between">
+            <div className="flex flex-wrap gap-1 items-end justify-between">
               <div>
                 <span className="text-[10px] text-text-muted block leading-none mb-0.5">
                   {categoryType === "items" ? "Price / Unit" : "Price"}
@@ -261,12 +229,12 @@ export default function ListingCard({ listing }) {
 
               <div className="text-right text-[10px] text-text-muted flex items-center gap-1">
                 <HiOutlineClock className="w-3 h-3 text-text-muted" />
-                <span>{listing.delivery_time || "15"}m</span>
+                <span>{deliveryLabel(listing)}</span>
               </div>
             </div>
           </div>
         </div>
-      </Link>
+      </article>
     </motion.div>
   );
 }

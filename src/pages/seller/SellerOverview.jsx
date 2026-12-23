@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   HiOutlineCurrencyDollar,
@@ -9,9 +9,6 @@ import {
   HiOutlineArrowRight,
   HiOutlineUpload,
   HiOutlineShieldCheck,
-  HiOutlineTrendingUp,
-  HiOutlineClock,
-  HiOutlineLightningBolt,
   HiOutlineExternalLink,
 } from "react-icons/hi";
 import useSellerStore from "../../stores/useSellerStore";
@@ -40,7 +37,7 @@ export default function SellerOverview() {
   } = useSellerStore();
 
   const { profile } = useAuthStore();
-  const navigate = useNavigate();
+  const [now] = useState(Date.now);
   const level = getSellerLevel();
   const [loading, setLoading] = useState(true);
 
@@ -48,11 +45,11 @@ export default function SellerOverview() {
     Promise.all([fetchStats(), fetchListings(), fetchOrders()]).finally(() =>
       setLoading(false),
     );
-  }, []);
+  }, [fetchStats, fetchListings, fetchOrders]);
 
   const formatTimeAgo = (timestamp) => {
     if (!timestamp) return "Just now";
-    const diff = Date.now() - new Date(timestamp).getTime();
+    const diff = now - new Date(timestamp).getTime();
     const minutes = Math.floor(diff / 60000);
     const hours = Math.floor(diff / 3600000);
     const days = Math.floor(diff / 86400000);
@@ -65,8 +62,8 @@ export default function SellerOverview() {
 
   const statCards = [
     {
-      label: "Total Net Revenue",
-      value: `$${(stats.totalRevenue || 0).toFixed(2)}`,
+      label: "Released revenue",
+      value: stats.totalRevenue == null ? "Unavailable" : "$" + stats.totalRevenue.toFixed(2),
       icon: HiOutlineCurrencyDollar,
       color: "text-arcane-gold",
       bg: "bg-arcane-gold/10",
@@ -97,7 +94,7 @@ export default function SellerOverview() {
       value:
         stats.avgRating && stats.avgRating > 0
           ? `${stats.avgRating} ★`
-          : "New (5.0)",
+          : "No ratings yet",
       icon: HiOutlineStar,
       color: "text-purple-400",
       bg: "bg-purple-500/10",
@@ -108,7 +105,7 @@ export default function SellerOverview() {
 
   // Calculate Tier Progress
   const completedOrders = stats.completedOrders || 0;
-  const nextTierGoal = level.minOrders > 0 ? level.minOrders : 10;
+  const nextTierGoal = [10, 50, 200].find(n => n > completedOrders) || 200;
   const progressPercent = Math.min(
     100,
     Math.round((completedOrders / nextTierGoal) * 100),
@@ -189,7 +186,7 @@ export default function SellerOverview() {
 
         {/* ================= METRIC KPI STATS GRID ================= */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {statCards.map((stat, i) => {
+          {statCards.map((stat) => {
             const Icon = stat.icon;
             return (
               <Link key={stat.label} to={stat.link} className="block group">
@@ -210,7 +207,7 @@ export default function SellerOverview() {
                   </div>
 
                   <div className="text-2xl font-extrabold text-white tracking-tight">
-                    {stat.value}
+                    {loading ? "..." : stat.value}
                   </div>
                   <div className="text-text-muted text-xs mt-1 font-medium">
                     {stat.label}

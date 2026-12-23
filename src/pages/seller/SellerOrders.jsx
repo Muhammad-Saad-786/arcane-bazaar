@@ -1,22 +1,23 @@
-import { useEffect, useState } from "react";
+import DisputePanel from "../../components/safety/DisputePanel";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   HiOutlineCheck,
   HiOutlineX,
   HiOutlineTruck,
   HiOutlineChat,
-  HiOutlineUpload,
   HiOutlinePaperAirplane,
   HiOutlinePhotograph,
   HiOutlineLockClosed,
   HiOutlineCalendar,
   HiOutlineShieldCheck,
-  HiOutlineLightningBolt,
-  HiOutlineCurrencyDollar,
-  HiOutlineExternalLink,
 } from "react-icons/hi";
+import { watchRows } from "../../lib/realtime";
+import { supabase } from "../../lib/supabase";
 import useSellerStore from "../../stores/useSellerStore";
+import OrderProgress from "../../components/dashboard/OrderProgress";
+import OrderProof from "../../components/dashboard/OrderProof";
 import useAuthStore from "../../stores/useAuthStore";
 import Button from "../../components/ui/Button";
 import SEO from "../../components/ui/SEO";
@@ -62,6 +63,7 @@ const filterTabs = [
   { key: "accepted", label: "To Deliver" },
   { key: "delivered", label: "Delivered" },
   { key: "completed", label: "Completed" },
+  { key: "cancelled", label: "Cancelled" },
   { key: "disputed", label: "Disputes" },
 ];
 
@@ -94,7 +96,7 @@ const SellerOrderSkeleton = () => (
 
 export default function SellerOrders() {
   const {
-    orders,
+    orders, orderError,
     fetchOrders,
     acceptOrder,
     deliverOrderWithProof,
@@ -104,13 +106,16 @@ export default function SellerOrders() {
   } = useSellerStore();
 
   const { user } = useAuthStore();
-  const [filter, setFilter] = useState("all");
+  const [params, setParams] = useSearchParams();
+  const filter = filterTabs.some(tab => tab.key === params.get("filter")) ? params.get("filter") : "all";
   const [loading, setLoading] = useState(true);
+  const [now, setNow] = useState(Date.now);
 
   // Chat Modal States
   const [chatOrder, setChatOrder] = useState(null);
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState("");
+  const room = useRef(null);
   const [sendingMsg, setSendingMsg] = useState(false);
 
   // Delivery Modal States
@@ -126,7 +131,17 @@ export default function SellerOrders() {
 
   useEffect(() => {
     fetchOrders().then(() => setLoading(false));
-  }, []);
+    const timer = setInterval(() => setNow(Date.now()), 60000);
+    const stop = watchRows(supabase, "orders", "seller_id", user.id, fetchOrders, fetchOrders);
+    return () => {
+      clearInterval(timer);
+      stop();
+    };
+  }, [fetchOrders, user.id]);
+
+  useEffect(() => () => {
+    if (proofPreview) URL.revokeObjectURL(proofPreview);
+  }, [proofPreview]);
 
   const filtered =
     filter === "all" ? orders : orders.filter((o) => o.status === filter);
@@ -135,7 +150,7 @@ export default function SellerOrders() {
   const formatOrderTime = (timestamp) => {
     if (!timestamp) return { timeAgo: "Just now", fullDate: "" };
     const dateObj = new Date(timestamp);
-    const diff = Date.now() - dateObj.getTime();
+    const diff = now - dateObj.getTime();
     const minutes = Math.floor(diff / 60000);
     const hours = Math.floor(diff / 3600000);
     const days = Math.floor(diff / 86400000);
@@ -157,20 +172,35 @@ export default function SellerOrders() {
     return { timeAgo, fullDate };
   };
 
-  // Open Chat Room
-  const openChat = async (order) => {
+  useEffect(() => {
+    if (!chatOrder) return;
+    let latest = 0;
+    const refresh = async () => {
+      const request = ++latest;
+      const rows = await fetchOrderMessages(chatOrder.id);
+      if (request === latest) setMessages(rows);
+    };
+    room.current = refresh;
+    refresh();
+    const stop = watchRows(supabase, "messages", "order_id", chatOrder.id, refresh, refresh, ["INSERT"]);
+    return () => { room.current = null; ++latest; stop(); };
+  }, [chatOrder, fetchOrderMessages]);
+
+  const openChat = (order) => {
+    setMessages([]);
+    setNewMessage("");
     setChatOrder(order);
-    const msgs = await fetchOrderMessages(order.id);
-    setMessages(msgs || []);
   };
 
-  // Send Message inside Order Room
   const handleSendMessage = async () => {
-    if (!newMessage.trim() || !chatOrder) return;
+    if (!newMessage.trim() || !chatOrder || sendingMsg) return;
+    const refresh = room.current;
     setSendingMsg(true);
     const msg = await sendOrderMessage(chatOrder.id, newMessage);
-    if (msg) setMessages((prev) => [...prev, msg]);
-    setNewMessage("");
+    if (msg && refresh && room.current === refresh) {
+      refresh();
+      setNewMessage((value) => value === newMessage ? "" : value);
+    }
     setSendingMsg(false);
   };
 
@@ -214,7 +244,8 @@ export default function SellerOrders() {
       toast.error("Please provide a valid cancellation reason");
       return;
     }
-    await rejectOrder(rejectOrderId, rejectReason);
+    const result = await rejectOrder(rejectOrderId, rejectReason);
+    if (!result.success) return;
     setRejectOrderId(null);
     setRejectReason("");
   };
@@ -268,7 +299,7 @@ export default function SellerOrders() {
             return (
               <button
                 key={tab.key}
-                onClick={() => setFilter(tab.key)}
+                aria-pressed={isSelected} onClick={() => setParams(tab.key === "all" ? {} : { filter: tab.key })}
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                   isSelected
                     ? "bg-arcane-gold text-[#141319] shadow-md shadow-arcane-gold/20 font-bold"
@@ -284,6 +315,8 @@ export default function SellerOrders() {
         {/* Order Feed */}
         {loading ? (
           <SellerOrderSkeleton />
+        ) : orderError ? (
+          <p role="alert">Orders couldn't load. <button className="text-amber-300 underline" onClick={fetchOrders}>Retry</button></p>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 px-4 bg-[#18171E] border border-[#2A2932] rounded-2xl text-center">
             <div className="w-28 h-28 mb-4">
@@ -332,7 +365,7 @@ export default function SellerOrders() {
                         <HiOutlineLockClosed className="w-3.5 h-3.5" />
                         Escrow:{" "}
                         <span className="capitalize">
-                          {order.escrow_status?.replace(/_/g, " ") || "Held"}
+                          {order.escrow_status?.replace(/_/g, " ") || "Unknown"}
                         </span>
                       </span>
                     </div>
@@ -347,6 +380,8 @@ export default function SellerOrders() {
                     </div>
                   </div>
 
+                  <OrderProgress order={order} />
+                  <DisputePanel order={order} />
                   {/* Center Content: Game Info, Listing Name, Buyer Profile */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
                     {/* Game & Listing Title */}
@@ -415,7 +450,7 @@ export default function SellerOrders() {
                   {/* Actions Toolbar */}
                   <div className="flex items-center justify-between flex-wrap gap-3 pt-3 border-t border-[#2A2932]/60">
                     <div className="flex items-center gap-2 flex-wrap">
-                      {order.status === "pending" && (
+                      {order.checkout_key && order.status === "pending" && (
                         <>
                           <Button
                             onClick={() => acceptOrder(order.id)}
@@ -436,7 +471,7 @@ export default function SellerOrders() {
                         </>
                       )}
 
-                      {order.status === "accepted" && (
+                      {order.checkout_key && order.status === "accepted" && (
                         <Button
                           onClick={() => openDelivery(order)}
                           variant="gold"
@@ -472,16 +507,11 @@ export default function SellerOrders() {
                       </Button>
                     </div>
 
-                    {order.payment_proof && (
-                      <a
-                        href={order.payment_proof}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-arcane-gold hover:underline flex items-center gap-1 font-medium self-center"
-                      >
-                        <HiOutlinePhotograph className="w-4 h-4" /> View
-                        Delivery Proof Screenshot
-                      </a>
+                    {(order.proof_path || order.payment_proof) && (
+                      <details className="text-sm text-amber-300">
+                        <summary className="cursor-pointer">View delivery proof</summary>
+                        <OrderProof order={order} />
+                      </details>
                     )}
                   </div>
                 </div>

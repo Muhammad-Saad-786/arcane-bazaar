@@ -24,7 +24,7 @@ export async function checkPlayerName(userId, zoneId) {
 
       try {
         decodedUsername = decodeURIComponent(encodedUsername);
-      } catch (e) {
+      } catch {
         decodedUsername = encodedUsername;
       }
 

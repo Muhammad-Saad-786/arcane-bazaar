@@ -1,12 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import {
-  HiOutlineStar,
-  HiOutlineEmojiHappy,
-  HiOutlineEmojiSad,
-  HiOutlineCheck,
-  HiOutlineX,
-} from "react-icons/hi";
+
 import { supabase } from "../../lib/supabase";
 import useAuthStore from "../../stores/useAuthStore";
 import GlassCard from "../../components/ui/GlassCard";
@@ -30,54 +24,52 @@ export default function Feedback() {
   });
 
   useEffect(() => {
+    async function fetchStats() {
+      const { data } = await supabase
+        .from("reviews")
+        .select("rating")
+        .eq("seller_id", user.id);
+
+      if (data) {
+        const total = data.length;
+        const positive = data.filter((r) => r.rating >= 4).length;
+        const negative = data.filter((r) => r.rating <= 2).length;
+        const score = total > 0 ? Math.round((positive / total) * 100) : 0;
+
+        setStats({ total, positive, negative, score });
+      }
+    }
+
+    async function fetchReviews() {
+      const from = (currentPage - 1) * ITEMS_PER_PAGE;
+      const to = from + ITEMS_PER_PAGE - 1;
+
+      let query = supabase
+        .from("reviews")
+        .select(
+          `*, reviewer:profiles!reviews_reviewer_id_fkey(username, avatar_url), listing:listings(title, game:games(name))`,
+          { count: "exact" },
+        )
+        .eq("seller_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (activeTab === "positive") {
+        query = query.gte("rating", 4);
+      } else if (activeTab === "negative") {
+        query = query.lte("rating", 2);
+      }
+
+      const { data, count } = await query.range(from, to);
+
+      setReviews(data || []);
+      setTotalCount(count || 0);
+      setLoading(false);
+    }
     if (user) {
       fetchStats();
       fetchReviews();
     }
   }, [user, currentPage, activeTab]);
-
-  const fetchStats = async () => {
-    const { data, count } = await supabase
-      .from("reviews")
-      .select("rating", { count: "exact" })
-      .eq("seller_id", user.id);
-
-    if (data) {
-      const total = data.length;
-      const positive = data.filter((r) => r.rating >= 4).length;
-      const negative = data.filter((r) => r.rating <= 2).length;
-      const score = total > 0 ? Math.round((positive / total) * 100) : 0;
-
-      setStats({ total, positive, negative, score });
-    }
-  };
-
-  const fetchReviews = async () => {
-    setLoading(true);
-    const from = (currentPage - 1) * ITEMS_PER_PAGE;
-    const to = from + ITEMS_PER_PAGE - 1;
-
-    let query = supabase
-      .from("reviews")
-      .select(
-        `*, reviewer:profiles!reviews_reviewer_id_fkey(username, avatar_url), listing:listings(title, game:games(name))`,
-        { count: "exact" },
-      )
-      .eq("seller_id", user.id)
-      .order("created_at", { ascending: false });
-
-    if (activeTab === "positive") {
-      query = query.gte("rating", 4);
-    } else if (activeTab === "negative") {
-      query = query.lte("rating", 2);
-    }
-
-    const { data, count } = await query.range(from, to);
-
-    setReviews(data || []);
-    setTotalCount(count || 0);
-    setLoading(false);
-  };
 
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 

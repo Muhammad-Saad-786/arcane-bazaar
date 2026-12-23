@@ -7,6 +7,7 @@ import {
   HiOutlineCreditCard,
   HiOutlineX,
 } from "react-icons/hi";
+import useWalletStore from "../../stores/useWalletStore";
 import useSellerStore from "../../stores/useSellerStore";
 import GlassCard from "../../components/ui/GlassCard";
 import Button from "../../components/ui/Button";
@@ -23,19 +24,19 @@ export default function Revenue() {
   const {
     stats,
     transactions,
-    fetchStats,
     fetchTransactions,
     requestWithdrawal,
   } = useSellerStore();
+  const { wallet, fetchWallet } = useWalletStore();
   const [showWithdraw, setShowWithdraw] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [withdrawMethod, setWithdrawMethod] = useState("paypal");
   const [withdrawing, setWithdrawing] = useState(false);
 
   useEffect(() => {
-    fetchStats();
     fetchTransactions();
-  }, []);
+    fetchWallet();
+  }, [fetchTransactions, fetchWallet]);
 
   const handleWithdraw = async () => {
     const amount = parseFloat(withdrawAmount);
@@ -47,16 +48,13 @@ export default function Revenue() {
       toast.error("Minimum withdrawal is $10");
       return;
     }
-    if (amount > stats.totalRevenue) {
+    if (!wallet || amount > Number(wallet.balance)) {
       toast.error("Insufficient balance");
       return;
     }
 
     setWithdrawing(true);
-    const method =
-      withdrawalMethods.find((m) => m.id === withdrawMethod)?.label ||
-      withdrawMethod;
-    const result = await requestWithdrawal(amount, method);
+    const result = await requestWithdrawal(amount, withdrawMethod);
     setWithdrawing(false);
 
     if (result.success) {
@@ -83,8 +81,8 @@ export default function Revenue() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           {
-            label: "Total Revenue",
-            value: `$${stats.totalRevenue?.toFixed(2) || "0.00"}`,
+            label: "Released revenue",
+            value: stats.totalRevenue == null ? "Unavailable" : "$" + stats.totalRevenue.toFixed(2),
             icon: HiOutlineCurrencyDollar,
             color: "text-arcane-gold",
             bg: "bg-arcane-gold/10",
@@ -131,7 +129,7 @@ export default function Revenue() {
             Transaction History
           </h2>
           <Button
-            onClick={() => setShowWithdraw(true)}
+            disabled={!wallet} onClick={() => setShowWithdraw(true)}
             variant="gold"
             size="sm"
           >
@@ -198,7 +196,7 @@ export default function Revenue() {
             >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-white font-semibold text-lg">
-                  Withdraw Earnings
+                  Request withdrawal
                 </h3>
                 <button
                   onClick={() => setShowWithdraw(false)}
@@ -211,10 +209,11 @@ export default function Revenue() {
               <div className="p-4 bg-arcane-gold/10 rounded-xl mb-4 text-center">
                 <p className="text-text-muted text-sm">Available Balance</p>
                 <p className="text-2xl font-extrabold text-arcane-gold">
-                  ${stats.totalRevenue?.toFixed(2) || "0.00"}
+                  {wallet ? "$" + Number(wallet.balance).toFixed(2) : "Unavailable"}
                 </p>
               </div>
 
+              <p className="text-xs text-text-secondary mb-4">Requests are reviewed manually. Submitting a request does not move funds.</p>
               <label className="block text-sm text-text-secondary mb-2">
                 Amount (USD) *
               </label>
@@ -251,7 +250,7 @@ export default function Revenue() {
               </div>
 
               <p className="text-text-muted text-xs mb-4">
-                Withdrawals are processed within 1-3 business days.
+                Only one withdrawal request may be pending at a time.
               </p>
 
               <div className="flex gap-2">

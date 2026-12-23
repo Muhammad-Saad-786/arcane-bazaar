@@ -1,144 +1,62 @@
-import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import {
-  HiOutlineSearch,
-  HiOutlineLightningBolt,
-  HiOutlineShieldCheck,
-  HiOutlineStar,
-} from "react-icons/hi";
-import { supabase } from "../../lib/supabase";
-import CurrencySelector from "../ui/CurrencySelector";
-import Button from "../ui/Button";
+import { ArrowRight, Coins, Gem, Swords, TrendingUp, UserRound } from "lucide-react";
+
+const shortcuts = [
+  ["account", "Accounts", UserRound],
+  ["topup", "Top-ups", Gem],
+  ["currency", "Currency", Coins],
+  ["boosting", "Boosting", TrendingUp],
+  ["items", "Items", Swords],
+];
 
 export default function HeroSection() {
-  const [stats, setStats] = useState({ listings: 0, games: 0, users: 0 });
-  const videoRef = useRef(null);
-
-  useEffect(() => {
-    fetchStats();
-    if (videoRef.current) {
-      videoRef.current.play().catch(() => {});
-    }
-  }, []);
-
-  const fetchStats = async () => {
-    const [{ count: listings }, { count: games }, { count: users }] =
-      await Promise.all([
-        supabase
-          .from("listings")
-          .select("*", { count: "exact" })
-          .eq("status", "active"),
-        supabase
-          .from("games")
-          .select("*", { count: "exact" })
-          .eq("is_active", true),
-        supabase.from("profiles").select("*", { count: "exact" }),
-      ]);
-    setStats({ listings: listings || 0, games: games || 0, users: users || 0 });
-  };
-
   return (
-    <section className="relative min-h-[90vh] flex items-center overflow-hidden">
-      {/* Background Video */}
-      <div className="absolute inset-0">
-        <video
-          ref={videoRef}
-          src="/hero-1.mp4"
-          autoPlay
-          muted
-          loop
-          playsInline
-          className="w-full h-full object-cover"
+    <section className="section-container pt-4 sm:pt-6">
+      <div className="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-[#19142b]">
+        <img
+          src="/Lunox-trail.jpg"
+          fetchPriority="high"
+          alt=""
+          className="absolute inset-y-0 right-0 -z-20 w-[78%] md:w-[58%] h-full object-cover object-[50%_34%]"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-arcane-dark via-arcane-dark/80 to-arcane-dark/60" />
-        <div className="absolute inset-0 bg-gradient-to-t from-arcane-dark via-transparent to-arcane-dark/40" />
-      </div>
-
-      {/* Content */}
-      <div className="relative z-10 w-full section-container py-20 sm:py-32">
-        <div className="max-w-3xl">
-          {/* Main Heading */}
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-display font-extrabold leading-[1.05] tracking-tight"
-          >
-            Buy & Sell
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#19142b_5%,#19142be6_40%,#19142b70_90%),linear-gradient(0deg,#19142b_0%,transparent_74%)] md:bg-[linear-gradient(90deg,#19142b_5%,#19142b_42%,transparent_74%),linear-gradient(0deg,#140e2970,transparent)]" />
+        <div className="p-6 pt-12 sm:p-10 lg:p-14">
+          <p className="flex items-center gap-2 text-[10px] sm:text-xs font-bold tracking-[.19em] uppercase text-amber-300">
+            <span className="h-px w-6 bg-amber-300" /> Gaming marketplace
+          </p>
+          <h1 className="mt-5 text-[clamp(2.2rem,5vw,4.7rem)] font-display font-extrabold tracking-tight leading-[1.02]">
+            Your game.
             <br />
-            <span className="text-arcane-gold-light">Gaming Accounts</span>
-            <br />
-            <span className="text-white">Instantly</span>
-          </motion.h1>
-
-          {/* Subtitle */}
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="mt-4 sm:mt-6 text-text-secondary text-base sm:text-lg max-w-lg leading-relaxed"
-          >
-            The most trusted marketplace for gaming accounts, currency, items,
-            and boosting services across {stats.games}+ popular games.
-          </motion.p>
-
-          {/* CTA Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="mt-6 sm:mt-8 flex flex-col sm:flex-row items-start gap-3"
-          >
-            <Link to="/marketplace">
-              <Button variant="primary" size="lg">
-                <HiOutlineSearch className="w-5 h-5" />
-                Browse Shop
-              </Button>
+            <span className="text-arcane-gold-light">Your next upgrade.</span>
+          </h1>
+          <p className="my-6 max-w-[30rem] text-sm sm:text-base text-zinc-200 leading-relaxed">
+            Compare accounts, top-ups, items and boosting services from independent sellers.
+          </p>
+          <div className="flex gap-3 sm:gap-6 flex-wrap items-center">
+            <Link to="/marketplace" className="btn-gold text-xs sm:text-sm">
+              Explore marketplace <ArrowRight size={17} />
             </Link>
-            <Link to="/become-seller">
-              <Button variant="gold" size="lg">
-                <HiOutlineLightningBolt className="w-5 h-5" />
-                Become a Seller
-              </Button>
+            <Link
+              to="/become-seller"
+              className="text-xs sm:text-sm font-semibold hover:text-amber-300"
+            >
+              Start selling
             </Link>
-          </motion.div>
-
-          {/* Stats Row */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-            className="mt-8 sm:mt-12 flex flex-wrap gap-6 sm:gap-10"
-          >
-            {[
-              {
-                label: "Active Listings",
-                value: stats.listings.toLocaleString(),
-              },
-              { label: "Games Supported", value: stats.games },
-              { label: "Happy Users", value: stats.users.toLocaleString() },
-            ].map((stat) => (
-              <div key={stat.label}>
-                <div className="text-2xl sm:text-3xl font-bold text-white">
-                  {stat.value}+
-                </div>
-                <div className="text-sm text-text-muted mt-1">{stat.label}</div>
-              </div>
-            ))}
-          </motion.div>
-
-          {/* Currency Selector */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.6 }}
-            className="mt-6"
-          >
-            <CurrencySelector />
-          </motion.div>
+          </div>
         </div>
       </div>
+      <nav aria-label="Browse by category" className="mt-4 grid grid-cols-5 gap-1 sm:gap-3">
+        {shortcuts.map(([type, name, Icon]) => (
+          <Link
+            key={type}
+            to={"/marketplace?type=" + type}
+            className="flex flex-col sm:flex-row items-center justify-center gap-2 py-4 rounded-xl bg-arcane-surface border border-white/5 hover:border-amber-400/60 hover:bg-arcane-elevated transition-colors text-[10px] min-[380px]:text-xs md:text-sm font-semibold"
+          >
+            <Icon size={19} className="text-arcane-gold-light" />
+            {name}
+          </Link>
+        ))}
+      </nav>
     </section>
   );
 }

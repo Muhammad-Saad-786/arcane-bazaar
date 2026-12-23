@@ -1,3 +1,4 @@
+import { verifiedSeller } from "../../lib/safety";
 import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -72,11 +73,7 @@ export default function BeforeSelling() {
   const navigate = useNavigate();
   const profile = useAuthStore((state) => state.profile);
 
-  const isVerifiedSeller =
-    profile?.role === "seller" &&
-    profile?.verified_seller === true &&
-    profile?.kyc_verified === true &&
-    profile?.kyc_provider === "persona";
+  const isVerifiedSeller = verifiedSeller(profile);
 
   useEffect(() => {
     if (profile?.banned) {
@@ -102,13 +99,12 @@ export default function BeforeSelling() {
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-white">
-            Before You{" "}
-            <span className="text-arcane-gold-light">Start Selling</span>
+            Before You <span className="text-arcane-gold-light">Start Selling</span>
           </h1>
 
           <p className="text-text-secondary mt-3 max-w-2xl mx-auto">
-            Review our seller standards before starting secure identity
-            verification through Persona.
+            Review our seller standards before starting secure identity verification through
+            Persona.
           </p>
         </motion.div>
 
@@ -131,13 +127,9 @@ export default function BeforeSelling() {
               >
                 <item.icon className={`w-8 h-8 ${item.iconColor} mb-3`} />
 
-                <h3 className="text-white font-semibold text-sm mb-1">
-                  {item.title}
-                </h3>
+                <h3 className="text-white font-semibold text-sm mb-1">{item.title}</h3>
 
-                <p className="text-text-muted text-xs leading-relaxed">
-                  {item.desc}
-                </p>
+                <p className="text-text-muted text-xs leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>
@@ -162,13 +154,9 @@ export default function BeforeSelling() {
               >
                 <item.icon className={`w-8 h-8 ${item.iconColor} mb-3`} />
 
-                <h3 className="text-white font-semibold text-sm mb-1">
-                  {item.title}
-                </h3>
+                <h3 className="text-white font-semibold text-sm mb-1">{item.title}</h3>
 
-                <p className="text-text-muted text-xs leading-relaxed">
-                  {item.desc}
-                </p>
+                <p className="text-text-muted text-xs leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>
@@ -191,8 +179,8 @@ export default function BeforeSelling() {
           </Button>
 
           <p className="text-text-muted text-xs mt-3">
-            Secure verification through Persona Sandbox • No real ID required
-            during development testing
+            Secure verification through Persona Sandbox • No real ID required during
+            development testing
           </p>
         </motion.div>
       </div>

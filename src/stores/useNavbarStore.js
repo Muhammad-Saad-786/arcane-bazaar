@@ -1,3 +1,4 @@
+import { listingFields } from "../lib/listingFields";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 
@@ -6,15 +7,19 @@ const useNavbarStore = create((set, get) => ({
   allCategories: [],
   trendingListings: [],
   loaded: false,
+  fetchedAt: 0,
+  loading: false,
+  error: false,
 
   // Fetch ALL data once when app loads
   initialize: async () => {
-    if (get().loaded) return; // Only fetch once
+    if (get().loading || (get().loaded && Date.now() - get().fetchedAt < 60000)) return;
+    set({ loading: true, error: false });
 
     const [gamesRes, categoriesRes, listingsRes] = await Promise.all([
       supabase
         .from("games")
-        .select("*")
+        .select("id, name, slug, icon")
         .eq("is_active", true)
         .order("sort_order"),
       supabase
@@ -24,19 +29,22 @@ const useNavbarStore = create((set, get) => ({
       supabase
         .from("listings")
         .select(
-          `*, game:games(name, slug, icon), category:listing_categories(name, type), images:listing_images(url, is_cover)`,
+          `${listingFields}, game:games(name, slug, icon), category:listing_categories(name, type), seller:profiles!seller_id(username, rating, verified_seller, avatar_url), images:listing_images(url, is_cover, sort_order)`,
         )
         .eq("status", "active")
         .eq("approval_status", "approved")
         .order("views", { ascending: false })
-        .limit(6),
+        .limit(8),
     ]);
 
     set({
       games: gamesRes.data || [],
       allCategories: categoriesRes.data || [],
       trendingListings: listingsRes.data || [],
-      loaded: true,
+      fetchedAt: Date.now(),
+      loaded: !gamesRes.error && !categoriesRes.error && !listingsRes.error,
+      loading: false,
+      error: Boolean(gamesRes.error || categoriesRes.error || listingsRes.error),
     });
   },
 

@@ -12,7 +12,7 @@ const categoryIcons = {
 };
 
 export default function CategorySelectStep() {
-  const { categories, formData, updateField, nextStep } =
+  const { categories, updateField, nextStep } =
     useCreateListingStore();
 
   const handleSelect = (cat) => {

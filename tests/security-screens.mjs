@@ -1,0 +1,45 @@
+// Render the signed-in screens with local state, without creating real accounts.
+import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+import { createServer } from "vite";
+
+const server = await createServer({
+  configFile: false,
+  appType: "custom",
+  server: { middlewareMode: true, hmr: false, watch: null },
+  envDir: false,
+  cacheDir: "node_modules/.cache/security-screens",
+  optimizeDeps: { noDiscovery: true },
+  define: {
+    "import.meta.env.VITE_SUPABASE_URL": JSON.stringify("http://127.0.0.1:54321"),
+    "import.meta.env.VITE_SUPABASE_ANON_KEY": JSON.stringify("local-test-only"),
+  },
+});
+try {
+  const load = async (file) => (await server.ssrLoadModule("/src/" + file)).default;
+  const store = await load("stores/useAuthStore.js");
+  // Zustand reads the initial snapshot during server rendering.
+  const seed = (state) => Object.assign(store.getInitialState(), state);
+  const screen = async (file) =>
+    renderToStaticMarkup(
+      createElement(MemoryRouter, null, createElement(await load(file))),
+    );
+  seed({ user: { id: "local" }, assurance: { level: "aal1", factors: [] } });
+  const settings = await screen("components/auth/AccountSecurity.jsx");
+  assert.match(settings, /Set up authenticator/);
+  assert.match(settings, /Sign out other sessions/);
+  assert.match(await screen("pages/SafetyReview.jsx"), /Verify staff access/);
+  seed({ assurance: { level: "aal1", required: true, factors: [{ id: "local" }] } });
+  assert.match(
+    await screen("components/auth/SessionChallenge.jsx"),
+    /Six-digit authenticator code/,
+  );
+  seed({ assurance: { level: "aal2", factors: [{ id: "local", name: "My phone" }] } });
+  assert.match(await screen("components/auth/AccountSecurity.jsx"), /My phone/);
+  assert.match(await screen("pages/SafetyReview.jsx"), /Appeals/);
+  console.log("Account security screen checks passed");
+} finally {
+  await server.close();
+}

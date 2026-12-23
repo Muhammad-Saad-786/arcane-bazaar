@@ -1,24 +1,23 @@
+import { listingFields } from "../lib/listingFields";
+import ReportButton from "../components/safety/ReportButton";
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import {
-  HiOutlineEye,
   HiOutlineShieldCheck,
   HiOutlineStar,
-  HiOutlineHeart,
-  HiHeart,
   HiOutlineShoppingBag,
   HiOutlineClock,
-  HiOutlineCheck,
   HiOutlineChat,
   HiOutlineSparkles,
   HiOutlineThumbUp,
-  HiOutlineBadgeCheck,
   HiOutlineLightningBolt,
   HiOutlineArrowNarrowRight,
   HiOutlineChevronRight,
 } from "react-icons/hi";
 
+import { available, coverImages, deliveryLabel } from "../lib/catalog";
+import SaveButton from "../components/listings/SaveButton";
+import useRecentlyViewedStore from "../stores/useRecentlyViewedStore";
 import toast from "react-hot-toast";
 import { supabase } from "../lib/supabase";
 import useAuthStore from "../stores/useAuthStore";
@@ -45,113 +44,111 @@ export default function ListingDetail() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    fetchListing();
-  }, [id]);
-
-  const fetchListing = async () => {
-    setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from("listings")
-        .select(
-          `
-            *,
+    const controller = new AbortController();
+    const fetchListing = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("listings")
+          .select(
+            `
+            ${listingFields},
             game:games(id, name, slug, icon),
             category:listing_categories(id, name, slug, type),
             seller:profiles(id, username, avatar_url, verified_seller, rating, total_sales, created_at),
             images:listing_images(id, url, is_cover, sort_order)
           `,
-        )
-        .eq("id", id)
-        .single();
+          )
+          .eq("id", id)
+          .eq("approval_status", "approved")
+          .abortSignal(controller.signal)
+          .single();
+        if (controller.signal.aborted) return;
 
-      if (error || !data) {
-        setListing(null);
+        if (error || !data) {
+          setListing(null);
+          setLoading(false);
+          return;
+        }
+
+        setListing(data);
+        useRecentlyViewedStore.getState().addToRecentlyViewed(data.id).catch(console.error);
         setLoading(false);
-        return;
+
+        // Fetch related listings
+        fetchRelatedListings(data.game_id, data.category_id, data.id);
+
+        // Fetch dynamic seller reviews
+        if (data.seller?.id || data.seller_id) {
+          fetchSellerReviews(data.seller?.id || data.seller_id);
+        }
+      } catch (err) {
+        console.error("Fetch listing detail error:", err);
+        setLoading(false);
       }
+    };
 
-      setListing(data);
-      setLoading(false);
-
-      // Increment view counter
-      supabase
-        .from("listings")
-        .update({ views: (data.views || 0) + 1 })
-        .eq("id", id)
-        .then();
-
-      // Fetch related listings
-      fetchRelatedListings(data.game_id, data.category_id, data.id);
-
-      // Fetch dynamic seller reviews
-      if (data.seller?.id || data.seller_id) {
-        fetchSellerReviews(data.seller?.id || data.seller_id);
-      }
-    } catch (err) {
-      console.error("Fetch listing detail error:", err);
-      setLoading(false);
-    }
-  };
-
-  const fetchRelatedListings = async (gameId, categoryId, currentListingId) => {
-    try {
-      let query = supabase
-        .from("listings")
-        .select(
-          `
-            *,
+    const fetchRelatedListings = async (gameId, categoryId, currentListingId) => {
+      try {
+        let query = supabase
+          .from("listings")
+          .select(
+            `
+            ${listingFields},
             game:games!inner(id, name, slug, icon),
             category:listing_categories!inner(id, name, slug, type),
             seller:profiles(id, username, verified_seller, rating, avatar_url),
             images:listing_images(id, url, is_cover, sort_order)
           `,
-        )
-        .eq("status", "active")
-        .eq("approval_status", "approved")
-        .neq("id", currentListingId)
-        .limit(5);
+          )
+          .eq("status", "active")
+          .eq("approval_status", "approved")
+          .neq("id", currentListingId)
+          .limit(5);
 
-      if (categoryId) {
-        query = query.eq("category_id", categoryId);
-      } else if (gameId) {
-        query = query.eq("game_id", gameId);
+        if (categoryId) {
+          query = query.eq("category_id", categoryId);
+        } else if (gameId) {
+          query = query.eq("game_id", gameId);
+        }
+
+        const { data } = await query;
+        setRelatedListings(data || []);
+      } catch (e) {
+        console.error("Fetch related listings error:", e);
       }
+    };
 
-      const { data } = await query;
-      setRelatedListings(data || []);
-    } catch (e) {
-      console.error("Fetch related listings error:", e);
-    }
-  };
-
-  const fetchSellerReviews = async (sellerId) => {
-    setReviewsLoading(true);
-    try {
-      // Use 'reviewer_id' matching the database schema
-      const { data, error } = await supabase
-        .from("reviews")
-        .select(
-          `
+    const fetchSellerReviews = async (sellerId) => {
+      setReviewsLoading(true);
+      try {
+        // Use 'reviewer_id' matching the database schema
+        const { data, error } = await supabase
+          .from("reviews")
+          .select(
+            `
             id,
             rating,
             comment,
             created_at,
             reviewer:profiles!reviewer_id(id, username, avatar_url)
           `,
-        )
-        .eq("seller_id", sellerId)
-        .order("created_at", { ascending: false });
+          )
+          .eq("seller_id", sellerId)
+          .order("created_at", { ascending: false });
 
-      if (error) throw error;
-      setSellerReviews(data || []);
-    } catch (err) {
-      console.error("Error fetching reviews:", err);
-      setSellerReviews([]);
-    } finally {
-      setReviewsLoading(false);
-    }
-  };
+        if (error) throw error;
+        setSellerReviews(data || []);
+      } catch (err) {
+        console.error("Error fetching reviews:", err);
+        setSellerReviews([]);
+      } finally {
+        setReviewsLoading(false);
+      }
+    };
+
+    fetchListing();
+    return () => controller.abort();
+  }, [id]);
 
   if (loading) {
     return (
@@ -164,9 +161,7 @@ export default function ListingDetail() {
   if (!listing) {
     return (
       <div className="min-h-screen bg-[#121118] pt-28 flex flex-col items-center justify-center">
-        <p className="text-white text-lg font-semibold mb-4">
-          Listing not found
-        </p>
+        <p className="text-white text-lg font-semibold mb-4">Listing not found</p>
         <Link
           to="/marketplace"
           className="px-4 py-2 bg-arcane-gold text-[#141319] font-bold text-xs rounded-xl hover:bg-arcane-gold/90 transition-all"
@@ -178,8 +173,9 @@ export default function ListingDetail() {
   }
 
   const isSold = listing.status === "sold";
+  const canBuy = available(listing) && listing.seller_id !== user?.id;
   const seller = listing.seller;
-  const images = listing.images || [];
+  const images = coverImages(listing.images);
   const categoryType = listing.category?.type || "account";
 
   // Dynamic price calculation depending on whether a multi-package is selected
@@ -192,21 +188,14 @@ export default function ListingDetail() {
     ? listing.amount_options[selectedPackageIndex] || listing.amount_options[0]
     : null;
 
-  const activeDisplayPrice = currentPackage
-    ? currentPackage.price
-    : listing.price;
+  const activeDisplayPrice = currentPackage ? currentPackage.price : listing.price;
 
   // Real-time review metrics
   const totalReviewsCount = sellerReviews.length;
-  const positiveReviewsCount = sellerReviews.filter(
-    (r) => r.rating >= 4,
-  ).length;
+  const positiveReviewsCount = sellerReviews.filter((r) => r.rating >= 4).length;
   const averageRating =
     totalReviewsCount > 0
-      ? (
-          sellerReviews.reduce((sum, r) => sum + r.rating, 0) /
-          totalReviewsCount
-        ).toFixed(1)
+      ? (sellerReviews.reduce((sum, r) => sum + r.rating, 0) / totalReviewsCount).toFixed(1)
       : seller?.rating
         ? Number(seller.rating).toFixed(1)
         : null;
@@ -223,7 +212,7 @@ export default function ListingDetail() {
   });
 
   return (
-    <div className="min-h-screen bg-[#121118] text-white pt-24 pb-20">
+    <div className="min-h-screen bg-[#121118] text-white pt-6 pb-20">
       <SEO
         title={`${listing.title} | Arcane Bazaar`}
         description={listing.description?.substring(0, 160)}
@@ -236,10 +225,7 @@ export default function ListingDetail() {
             Home
           </Link>
           <HiOutlineChevronRight className="w-3.5 h-3.5" />
-          <Link
-            to="/marketplace"
-            className="hover:text-white transition-colors"
-          >
+          <Link to="/marketplace" className="hover:text-white transition-colors">
             Marketplace
           </Link>
           {listing.game && (
@@ -294,11 +280,9 @@ export default function ListingDetail() {
                 )}
 
                 {/* Instant Delivery Tag */}
-                {(listing.instant_delivery ||
-                  listing.delivery_type === "instant") && (
+                {(listing.instant_delivery || listing.delivery_type === "instant") && (
                   <div className="absolute top-3 left-3 z-10 flex items-center gap-1 px-3 py-1 bg-emerald-500/90 backdrop-blur-md text-white text-xs font-bold rounded-lg shadow-lg">
-                    <HiOutlineLightningBolt className="w-3.5 h-3.5" /> Instant
-                    Delivery
+                    <HiOutlineLightningBolt className="w-3.5 h-3.5" /> Instant Delivery
                   </div>
                 )}
               </div>
@@ -309,6 +293,8 @@ export default function ListingDetail() {
                   {images.map((img, i) => (
                     <button
                       key={i}
+                      aria-label={"View image " + (i + 1)}
+                      aria-pressed={selectedImage === i}
                       onClick={() => setSelectedImage(i)}
                       className={`w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 border-2 transition-all ${
                         i === selectedImage
@@ -316,11 +302,7 @@ export default function ListingDetail() {
                           : "border-[#2A2932] opacity-60 hover:opacity-100"
                       }`}
                     >
-                      <img
-                        src={img.url}
-                        alt=""
-                        className="w-full h-full object-cover"
-                      />
+                      <img src={img.url} alt="" className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>
@@ -336,33 +318,25 @@ export default function ListingDetail() {
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs mb-6">
                 <div className="p-3 bg-[#141319] rounded-xl border border-[#2A2932]/70">
-                  <span className="text-text-muted text-[11px] block">
-                    Game
-                  </span>
+                  <span className="text-text-muted text-[11px] block">Game</span>
                   <p className="text-white font-semibold mt-0.5 truncate">
                     {listing.game?.name || "Global"}
                   </p>
                 </div>
                 <div className="p-3 bg-[#141319] rounded-xl border border-[#2A2932]/70">
-                  <span className="text-text-muted text-[11px] block">
-                    Category
-                  </span>
+                  <span className="text-text-muted text-[11px] block">Category</span>
                   <p className="text-white font-semibold mt-0.5 capitalize">
                     {listing.category?.name || categoryType}
                   </p>
                 </div>
                 <div className="p-3 bg-[#141319] rounded-xl border border-[#2A2932]/70">
-                  <span className="text-text-muted text-[11px] block">
-                    Platform
-                  </span>
+                  <span className="text-text-muted text-[11px] block">Platform</span>
                   <p className="text-white font-semibold mt-0.5">
                     {listing.platform || "PC / Mobile"}
                   </p>
                 </div>
                 <div className="p-3 bg-[#141319] rounded-xl border border-[#2A2932]/70">
-                  <span className="text-text-muted text-[11px] block">
-                    Delivery Speed
-                  </span>
+                  <span className="text-text-muted text-[11px] block">Delivery Speed</span>
                   <p className="text-emerald-400 font-semibold mt-0.5">
                     {listing.delivery_time || "15"} mins
                   </p>
@@ -370,22 +344,14 @@ export default function ListingDetail() {
 
                 {listing.rank && (
                   <div className="p-3 bg-[#141319] rounded-xl border border-[#2A2932]/70">
-                    <span className="text-text-muted text-[11px] block">
-                      Current Rank
-                    </span>
-                    <p className="text-arcane-gold font-semibold mt-0.5">
-                      {listing.rank}
-                    </p>
+                    <span className="text-text-muted text-[11px] block">Current Rank</span>
+                    <p className="text-arcane-gold font-semibold mt-0.5">{listing.rank}</p>
                   </div>
                 )}
                 {listing.level && (
                   <div className="p-3 bg-[#141319] rounded-xl border border-[#2A2932]/70">
-                    <span className="text-text-muted text-[11px] block">
-                      Account Level
-                    </span>
-                    <p className="text-white font-semibold mt-0.5">
-                      Lv. {listing.level}
-                    </p>
+                    <span className="text-text-muted text-[11px] block">Account Level</span>
+                    <p className="text-white font-semibold mt-0.5">Lv. {listing.level}</p>
                   </div>
                 )}
                 {listing.server && (
@@ -393,9 +359,7 @@ export default function ListingDetail() {
                     <span className="text-text-muted text-[11px] block">
                       Server / Realm
                     </span>
-                    <p className="text-white font-semibold mt-0.5">
-                      {listing.server}
-                    </p>
+                    <p className="text-white font-semibold mt-0.5">{listing.server}</p>
                   </div>
                 )}
                 {listing.hero_count > 0 && (
@@ -403,16 +367,12 @@ export default function ListingDetail() {
                     <span className="text-text-muted text-[11px] block">
                       Unlocked Heroes
                     </span>
-                    <p className="text-white font-semibold mt-0.5">
-                      {listing.hero_count}
-                    </p>
+                    <p className="text-white font-semibold mt-0.5">{listing.hero_count}</p>
                   </div>
                 )}
                 {listing.skin_count > 0 && (
                   <div className="p-3 bg-[#141319] rounded-xl border border-[#2A2932]/70">
-                    <span className="text-text-muted text-[11px] block">
-                      Total Skins
-                    </span>
+                    <span className="text-text-muted text-[11px] block">Total Skins</span>
                     <p className="text-arcane-gold font-semibold mt-0.5">
                       {listing.skin_count}
                     </p>
@@ -497,12 +457,10 @@ export default function ListingDetail() {
                 ) : totalReviewsCount === 0 ? (
                   <div className="py-10 text-center bg-[#141319] rounded-xl border border-[#2A2932]/50">
                     <HiOutlineStar className="w-8 h-8 text-text-muted mx-auto mb-2 opacity-40" />
-                    <p className="text-white text-sm font-medium">
-                      No reviews yet
-                    </p>
+                    <p className="text-white text-sm font-medium">No reviews yet</p>
                     <p className="text-text-muted text-xs mt-1">
-                      Reviews and ratings from verified buyers will appear here
-                      after orders are completed.
+                      Reviews and ratings from verified buyers will appear here after orders
+                      are completed.
                     </p>
                   </div>
                 ) : filteredReviews.length === 0 ? (
@@ -525,16 +483,11 @@ export default function ListingDetail() {
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              rev.reviewer?.username?.charAt(0).toUpperCase() ||
-                              "B"
+                              rev.reviewer?.username?.charAt(0).toUpperCase() || "B"
                             )}
                           </div>
                           <span className="text-xs font-medium text-white">
-                            {rev.reviewer?.username || "Verified Buyer"}
-                          </span>
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-semibold flex items-center gap-0.5">
-                            <HiOutlineCheck className="w-3 h-3" /> Verified
-                            Order
+                            {rev.reviewer?.username || "Buyer"}
                           </span>
                         </div>
                         <div className="flex items-center gap-0.5 text-amber-400 text-xs">
@@ -575,11 +528,7 @@ export default function ListingDetail() {
             <div className="bg-[#18171E] border border-[#2A2932] rounded-2xl p-5 shadow-2xl relative">
               <div className="flex items-center gap-2 mb-2">
                 {listing.game?.icon && (
-                  <img
-                    src={listing.game.icon}
-                    alt=""
-                    className="w-5 h-5 object-contain"
-                  />
+                  <img src={listing.game.icon} alt="" className="w-5 h-5 object-contain" />
                 )}
                 <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
                   {listing.game?.name}
@@ -635,14 +584,13 @@ export default function ListingDetail() {
 
                           <div className="text-right shrink-0">
                             {pkg.original_price &&
-                              Number(pkg.original_price) >
-                                Number(pkg.price) && (
+                              Number(pkg.original_price) > Number(pkg.price) && (
                                 <span className="text-[11px] text-text-muted line-through block leading-none">
-                                  ${Number(pkg.original_price).toFixed(2)}
+                                  {formatPrice(pkg.original_price)}
                                 </span>
                               )}
                             <span className="text-sm font-extrabold text-arcane-gold">
-                              ${Number(pkg.price).toFixed(2)}
+                              {formatPrice(pkg.price)}
                             </span>
                           </div>
                         </button>
@@ -663,62 +611,72 @@ export default function ListingDetail() {
                   </span>
                 </div>
                 <div className="text-right text-xs text-text-muted space-y-1">
-                  <div className="flex items-center gap-1 justify-end text-emerald-400 font-semibold text-[11px]">
-                    <HiOutlineLightningBolt className="w-3.5 h-3.5" /> Instant
-                    Delivery
-                  </div>
-                  <div className="flex items-center gap-1 justify-end text-gray-400 text-[10px]">
-                    <HiOutlineClock className="w-3 h-3" /> ~
-                    {listing.delivery_time || "15"}m avg
+                  <div className="flex items-center gap-1 justify-end text-gray-300">
+                    <HiOutlineClock className="w-4 h-4" /> {deliveryLabel(listing)}
                   </div>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              {!isSold ? (
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                <SaveButton listing={listing} label />
+                <button
+                  className="text-sm font-semibold rounded-xl border border-white/10 hover:border-amber-400"
+                  onClick={async () => {
+                    try {
+                      if (navigator.share)
+                        await navigator.share({
+                          title: listing.title,
+                          url: window.location.href,
+                        });
+                      else {
+                        await navigator.clipboard.writeText(window.location.href);
+                        toast.success("Listing link copied");
+                      }
+                    } catch (error) {
+                      if (error.name !== "AbortError")
+                        toast.error("Couldn't share. Copy the address from your browser.");
+                    }
+                  }}
+                >
+                  Share
+                </button>
+              </div>
+              {canBuy ? (
                 <div className="space-y-2.5">
                   <Button
                     variant="gold"
                     size="lg"
                     className="w-full font-bold shadow-lg shadow-arcane-gold/20 flex items-center justify-center gap-2"
-                    onClick={() => {
-                      if (!user) {
-                        toast.error("Please login to purchase");
-                        navigate("/login");
-                      } else {
-                        navigate(
-                          `/checkout/${listing.id}?package=${selectedPackageIndex}`,
-                        );
-                      }
-                    }}
+                    onClick={() =>
+                      navigate(`/checkout/${listing.id}?package=${selectedPackageIndex}`)
+                    }
                   >
                     <HiOutlineShoppingBag className="w-5 h-5" /> Buy Now
                   </Button>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid gap-2">
                     <Button
                       variant="ghost"
                       className="border border-[#2A2932] bg-[#141319] text-xs py-2.5 flex items-center justify-center gap-1.5"
-                      onClick={() => {
-                        if (!user) {
-                          toast.error("Please login to contact seller");
-                          navigate("/login");
-                        } else {
-                          navigate(
-                            `/dashboard/messages?seller=${seller?.id || listing.seller_id}`,
-                          );
-                        }
-                      }}
+                      onClick={() =>
+                        navigate(
+                          `/dashboard/messages?seller=${seller?.id || listing.seller_id}`,
+                        )
+                      }
                     >
-                      <HiOutlineChat className="w-4 h-4 text-arcane-gold" />{" "}
-                      Chat Seller
+                      <HiOutlineChat className="w-4 h-4 text-arcane-gold" /> Chat Seller
                     </Button>
                   </div>
                 </div>
               ) : (
                 <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-center">
                   <p className="text-red-400 font-bold text-sm">
-                    This item has been sold
+                    {isSold
+                      ? "This item has been sold"
+                      : listing.seller_id === user?.id
+                        ? "This is your listing"
+                        : "Offer unavailable"}
                   </p>
                 </div>
               )}
@@ -760,7 +718,7 @@ export default function ListingDetail() {
                       {seller?.verified_seller && (
                         <HiOutlineShieldCheck
                           className="w-4 h-4 text-blue-400"
-                          title="Identity Verified"
+                          title="Verified seller"
                         />
                       )}
                     </div>
@@ -768,7 +726,7 @@ export default function ListingDetail() {
                       Member since{" "}
                       {seller?.created_at
                         ? new Date(seller.created_at).getFullYear()
-                        : "2024"}
+                        : "Unknown"}
                     </p>
                   </div>
                 </div>
@@ -795,41 +753,37 @@ export default function ListingDetail() {
               {/* Dynamic Metrics */}
               <div className="grid grid-cols-3 gap-2 text-center bg-[#141319] p-3 rounded-xl border border-[#2A2932] text-xs mb-4">
                 <div>
-                  <span className="text-text-muted block text-[10px]">
-                    Avg Speed
-                  </span>
+                  <span className="text-text-muted block text-[10px]">Delivery</span>
                   <span className="font-bold text-white text-[11px]">
-                    ~{listing.delivery_time || "15"}m
+                    {deliveryLabel(listing)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-text-muted block text-[10px]">
-                    Rating
-                  </span>
+                  <span className="text-text-muted block text-[10px]">Rating</span>
                   <span className="font-bold text-emerald-400 text-[11px]">
                     {averageRating ? `${averageRating} / 5.0` : "N/A"}
                   </span>
                 </div>
                 <div>
-                  <span className="text-text-muted block text-[10px]">
-                    Sales
-                  </span>
+                  <span className="text-text-muted block text-[10px]">Sales</span>
                   <span className="font-bold text-arcane-gold text-[11px]">
                     {seller?.total_sales || 0}
                   </span>
                 </div>
               </div>
 
-              {/* Protection Guarantees */}
-              <div className="space-y-2 text-xs text-text-muted">
-                <div className="flex items-center gap-2">
-                  <HiOutlineShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>TradeShield™ 100% Escrow Protection</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <HiOutlineBadgeCheck className="w-4 h-4 text-blue-400 shrink-0" />
-                  <span>Money Back Guarantee if not delivered</span>
-                </div>
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <Link className="text-sm text-amber-300 hover:underline" to="/safety">
+                  Trading safely
+                </Link>
+                {listing.status === "active" && (
+                  <ReportButton
+                    kind="listing"
+                    target={listing.id}
+                    owner={listing.seller_id}
+                    label={listing.title}
+                  />
+                )}
               </div>
             </div>
           </div>
@@ -841,11 +795,10 @@ export default function ListingDetail() {
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h2 className="text-lg sm:text-xl font-bold font-display text-white">
-                  More {listing.category?.name || "Offers"} in{" "}
-                  {listing.game?.name}
+                  More {listing.category?.name || "Offers"} in {listing.game?.name}
                 </h2>
                 <p className="text-text-muted text-xs mt-0.5">
-                  Browse other top-rated listings from verified merchants
+                  Compare prices and delivery options
                 </p>
               </div>
 
@@ -853,8 +806,7 @@ export default function ListingDetail() {
                 to={`/marketplace?game=${listing.game?.slug || ""}&type=${categoryType}&category=${listing.category?.slug || ""}`}
                 className="text-xs text-arcane-gold hover:text-white transition-colors font-semibold flex items-center gap-1"
               >
-                View All Offers{" "}
-                <HiOutlineArrowNarrowRight className="w-3.5 h-3.5" />
+                View All Offers <HiOutlineArrowNarrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
 

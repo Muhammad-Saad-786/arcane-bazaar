@@ -18,35 +18,34 @@ export default function ArticleDetail() {
   const [feedback, setFeedback] = useState(null);
 
   useEffect(() => {
-    fetchArticle();
-  }, [slug]);
-
-  const fetchArticle = async () => {
-    const { data } = await supabase
-      .from("articles")
-      .select("*")
-      .eq("slug", slug)
-      .single();
-    setArticle(data);
-    setLoading(false);
-
-    if (data) {
-      // Increment views
-      await supabase
-        .from("articles")
-        .update({ views: (data.views || 0) + 1 })
-        .eq("id", data.id);
-
-      // Fetch related
-      const { data: relatedData } = await supabase
+    async function fetchArticle() {
+      const { data } = await supabase
         .from("articles")
         .select("*")
-        .eq("category", data.category)
-        .neq("id", data.id)
-        .limit(3);
-      setRelated(relatedData || []);
+        .eq("is_published", true).eq("slug", slug)
+        .single();
+      setArticle(data);
+      setLoading(false);
+
+      if (data) {
+        // Increment views
+        await supabase
+          .from("articles")
+          .update({ views: (data.views || 0) + 1 })
+          .eq("id", data.id);
+
+        // Fetch related
+        const { data: relatedData } = await supabase
+          .from("articles")
+          .select("*")
+          .eq("is_published", true).eq("category", data.category)
+          .neq("id", data.id)
+          .limit(3);
+        setRelated(relatedData || []);
+      }
     }
-  };
+    fetchArticle();
+  }, [slug]);
 
   const handleFeedback = async (type) => {
     setFeedback(type);

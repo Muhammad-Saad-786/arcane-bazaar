@@ -24,17 +24,12 @@ const characterImages = [
   "/anime-girl-5.jfif",
 ];
 
-const backgroundImages = [
-  "/Angelic-Agent-trail.jpg",
-  "/gusion-kof.jpg",
-  "/Chou-trail.jpg",
-  "/Lesley-trail.jpg",
-];
+
 
 export default function PlayerChecker() {
   const [playerId, setPlayerId] = useState("");
   const [zoneId, setZoneId] = useState("");
-  const [currentBg, setCurrentBg] = useState(0);
+
   const resultRef = useRef(null);
   const [focused, setFocused] = useState(null);
 
@@ -53,19 +48,11 @@ export default function PlayerChecker() {
 
   useEffect(() => {
     loadHistory();
-  }, []);
+  }, [loadHistory]);
 
   useEffect(() => {
     saveHistory();
-  }, [searchHistory]);
-
-  // Cycle background images
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentBg((prev) => (prev + 1) % backgroundImages.length);
-    }, 5000);
-    return () => clearInterval(interval);
-  }, []);
+  }, [searchHistory, saveHistory]);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -93,8 +80,7 @@ export default function PlayerChecker() {
   };
 
   // Random character image for results
-  const randomCharImage =
-    characterImages[Math.floor(Math.random() * characterImages.length)];
+  const [randomCharImage] = useState(() => characterImages[Math.floor(Math.random() * characterImages.length)]);
 
   return (
     <div className="min-h-screen w-full relative">

@@ -1,17 +1,6 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import {
-  HiOutlineSupport,
-  HiOutlineShieldCheck,
-  HiOutlineCurrencyDollar,
-  HiOutlineUser,
-  HiOutlineChat,
-  HiOutlineBookOpen,
-  HiOutlineExclamation,
-  HiOutlineArrowRight,
-  HiOutlineMail,
-  HiOutlineGlobe,
-} from "react-icons/hi";
+import { HiOutlineSupport, HiOutlineShieldCheck, HiOutlineCurrencyDollar, HiOutlineUser, HiOutlineChat, HiOutlineBookOpen, HiOutlineExclamation, HiOutlineMail } from "react-icons/hi";
 import GlassCard from "../../components/ui/GlassCard";
 import Button from "../../components/ui/Button";
 import SEO from "../../components/ui/SEO";
