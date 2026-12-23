@@ -21,8 +21,15 @@ export default function SmartSearch() {
     loading: fetching,
     error: failed,
   } = useNavbarStore();
-  const { query, setQuery, results, loading, error, clearSearch, closeResults } =
-    useSearchStore();
+  const {
+    query,
+    setQuery,
+    results,
+    loading,
+    error,
+    clearSearch,
+    closeResults,
+  } = useSearchStore();
   const format = useCurrencyStore((s) => s.formatPrice);
   const term = query.trim().toLowerCase();
   const matches = games
@@ -47,7 +54,10 @@ export default function SmartSearch() {
         e.preventDefault();
         input.current.focus();
       }
-      if (e.key === "Escape" && root.current?.contains(document.activeElement)) {
+      if (
+        e.key === "Escape" &&
+        root.current?.contains(document.activeElement)
+      ) {
         setOpen(false);
         closeResults();
         input.current.blur();
@@ -74,7 +84,8 @@ export default function SmartSearch() {
       className="relative w-full"
       ref={root}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget) && e.relatedTarget) close();
+        if (!e.currentTarget.contains(e.relatedTarget) && e.relatedTarget)
+          close();
       }}
     >
       <form
@@ -145,7 +156,11 @@ export default function SmartSearch() {
                     className="flex items-center gap-2 p-2 hover:bg-white/5 rounded-lg min-w-0 text-xs"
                   >
                     {g.icon ? (
-                      <img className="size-7 object-cover rounded-md" src={g.icon} alt="" />
+                      <img
+                        className="size-7 object-cover rounded-md"
+                        src={g.icon}
+                        alt=""
+                      />
                     ) : (
                       <Gamepad2 size={20} />
                     )}
@@ -174,7 +189,9 @@ export default function SmartSearch() {
                 <p className="truncate text-sm">{l.title}</p>
                 <p className="text-zinc-400 text-xs truncate">{l.game?.name}</p>
               </div>
-              <span className="text-xs font-medium text-amber-300">{format(l.price)}</span>
+              <span className="text-xs font-medium text-amber-300">
+                {format(l.price)}
+              </span>
             </Link>
           ))}
           {busy ? (
@@ -188,7 +205,9 @@ export default function SmartSearch() {
             </button>
           ) : (
             !matches.length &&
-            !offers.length && <p className="text-sm text-center p-4">{t("No results")}</p>
+            !offers.length && (
+              <p className="text-sm text-center p-4">{t("No results")}</p>
+            )
           )}
           <Link
             onClick={select}
