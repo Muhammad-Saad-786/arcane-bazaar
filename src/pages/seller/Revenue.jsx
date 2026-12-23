@@ -1,3 +1,10 @@
+import { useT } from "../../stores/useLanguageStore";
+import {
+  Wallet as LWallet,
+  Landmark as LLandmark,
+  Bitcoin as LBitcoin,
+  CreditCard as LCreditCard,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -14,19 +21,16 @@ import Button from "../../components/ui/Button";
 import toast from "react-hot-toast";
 
 const withdrawalMethods = [
-  { id: "paypal", label: "PayPal", icon: "🅿️" },
-  { id: "bank", label: "Bank Transfer", icon: "🏦" },
-  { id: "crypto", label: "Crypto (USDT)", icon: "₿" },
-  { id: "skrill", label: "Skrill", icon: "💳" },
+  { id: "paypal", label: "PayPal", icon: LWallet },
+  { id: "bank", label: "Bank Transfer", icon: LLandmark },
+  { id: "crypto", label: "Crypto (USDT)", icon: LBitcoin },
+  { id: "skrill", label: "Skrill", icon: LCreditCard },
 ];
 
 export default function Revenue() {
-  const {
-    stats,
-    transactions,
-    fetchTransactions,
-    requestWithdrawal,
-  } = useSellerStore();
+  const t = useT();
+  const { stats, fetchStats, transactions, fetchTransactions, requestWithdrawal } =
+    useSellerStore();
   const { wallet, fetchWallet } = useWalletStore();
   const [showWithdraw, setShowWithdraw] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState("");
@@ -34,9 +38,10 @@ export default function Revenue() {
   const [withdrawing, setWithdrawing] = useState(false);
 
   useEffect(() => {
+    fetchStats();
     fetchTransactions();
     fetchWallet();
-  }, [fetchTransactions, fetchWallet]);
+  }, [fetchStats, fetchTransactions, fetchWallet]);
 
   const handleWithdraw = async () => {
     const amount = parseFloat(withdrawAmount);
@@ -64,25 +69,20 @@ export default function Revenue() {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="space-y-6"
-    >
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div>
-        <h1 className="text-2xl font-display font-extrabold text-white">
-          Revenue
-        </h1>
-        <p className="text-text-muted text-sm mt-1">
-          Track your earnings and withdrawals
-        </p>
+        <h1 className="text-2xl font-display font-extrabold text-white">{t("Revenue")}</h1>
+        <p className="text-text-muted text-sm mt-1">Track your earnings and withdrawals</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           {
             label: "Released revenue",
-            value: stats.totalRevenue == null ? "Unavailable" : "$" + stats.totalRevenue.toFixed(2),
+            value:
+              stats.totalRevenue == null
+                ? "Unavailable"
+                : "$" + stats.totalRevenue.toFixed(2),
             icon: HiOutlineCurrencyDollar,
             color: "text-arcane-gold",
             bg: "bg-arcane-gold/10",
@@ -114,9 +114,7 @@ export default function Revenue() {
               >
                 <stat.icon className={`w-5 h-5 ${stat.color}`} />
               </div>
-              <div className="text-2xl font-extrabold text-white">
-                {stat.value}
-              </div>
+              <div className="text-2xl font-extrabold text-white">{stat.value}</div>
               <div className="text-text-muted text-sm mt-1">{stat.label}</div>
             </GlassCard>
           </motion.div>
@@ -125,11 +123,10 @@ export default function Revenue() {
 
       <GlassCard className="p-5">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-white">
-            Transaction History
-          </h2>
+          <h2 className="text-lg font-semibold text-white">Transaction History</h2>
           <Button
-            disabled={!wallet} onClick={() => setShowWithdraw(true)}
+            disabled={!wallet}
+            onClick={() => setShowWithdraw(true)}
             variant="gold"
             size="sm"
           >
@@ -137,9 +134,7 @@ export default function Revenue() {
           </Button>
         </div>
         {transactions.length === 0 ? (
-          <p className="text-text-muted text-sm text-center py-8">
-            No transactions yet
-          </p>
+          <p className="text-text-muted text-sm text-center py-8">No transactions yet</p>
         ) : (
           <div className="space-y-2">
             {transactions.map((tx) => (
@@ -158,25 +153,20 @@ export default function Revenue() {
                     )}
                   </div>
                   <div>
-                    <p className="text-white text-sm font-medium capitalize">
-                      {tx.type}
-                    </p>
+                    <p className="text-white text-sm font-medium capitalize">{tx.type}</p>
                     <p className="text-text-muted text-xs">
                       {tx.description || "Transaction"} •{" "}
                       {new Date(tx.created_at).toLocaleDateString()}
                     </p>
                     {tx.status === "pending" && (
-                      <span className="text-xs text-amber-400">
-                        Pending approval
-                      </span>
+                      <span className="text-xs text-amber-400">Pending approval</span>
                     )}
                   </div>
                 </div>
                 <span
                   className={`text-sm font-bold ${tx.type === "sale" ? "text-green-400" : "text-red-400"}`}
                 >
-                  {tx.type === "sale" ? "+" : "-"}$
-                  {Math.abs(tx.amount)?.toFixed(2)}
+                  {tx.type === "sale" ? "+" : "-"}${Math.abs(tx.amount)?.toFixed(2)}
                 </span>
               </div>
             ))}
@@ -195,9 +185,7 @@ export default function Revenue() {
               className="glass-modal w-full max-w-md p-6"
             >
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-white font-semibold text-lg">
-                  Request withdrawal
-                </h3>
+                <h3 className="text-white font-semibold text-lg">Request withdrawal</h3>
                 <button
                   onClick={() => setShowWithdraw(false)}
                   className="p-2 text-text-muted hover:text-white"
@@ -213,7 +201,9 @@ export default function Revenue() {
                 </p>
               </div>
 
-              <p className="text-xs text-text-secondary mb-4">Requests are reviewed manually. Submitting a request does not move funds.</p>
+              <p className="text-xs text-text-secondary mb-4">
+                Requests are reviewed manually. Submitting a request does not move funds.
+              </p>
               <label className="block text-sm text-text-secondary mb-2">
                 Amount (USD) *
               </label>
@@ -244,7 +234,10 @@ export default function Revenue() {
                         : "border-[#2A2932] text-text-muted hover:border-white/10"
                     }`}
                   >
-                    <span>{m.icon}</span> {m.label}
+                    <span>
+                      <m.icon aria-hidden="true" size={18} className="inline-block" />
+                    </span>{" "}
+                    {m.label}
                   </button>
                 ))}
               </div>

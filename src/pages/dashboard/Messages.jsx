@@ -1,3 +1,4 @@
+import { useT } from "../../stores/useLanguageStore";
 import { safetyRequest, useSafety } from "../../lib/useSafety";
 import toast from "react-hot-toast";
 import ReportButton from "../../components/safety/ReportButton";
@@ -18,6 +19,7 @@ import SEO from "../../components/ui/SEO";
 import { supabase } from "../../lib/supabase";
 
 export default function Messages() {
+  const t = useT();
   const [searchParams] = useSearchParams();
   const sellerQueryId = searchParams.get("seller");
   const orderQueryId = searchParams.get("order");
@@ -170,7 +172,7 @@ export default function Messages() {
     <>
       <SEO title="Messages | Arcane Bazaar" />
       <div className="space-y-4">
-        <h1 className="text-2xl font-display font-extrabold text-white">Messages</h1>
+        <h1 className="text-2xl font-display font-extrabold text-white">{t("Messages")}</h1>
 
         <div className="bg-[#18171E] border border-[#2A2932] rounded-2xl h-[calc(100vh-220px)] min-h-[500px] flex overflow-hidden shadow-2xl">
           {/* ================= LEFT COLUMN: CONVERSATION LIST ================= */}
@@ -188,7 +190,7 @@ export default function Messages() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search chats..."
+                  placeholder={t("Search chats")}
                   className="w-full bg-[#18171E] border border-[#2A2932] rounded-xl py-2 pl-9 pr-3 text-xs text-white placeholder:text-white outline-none focus:border-arcane-gold/50"
                 />
               </div>
@@ -411,7 +413,7 @@ export default function Messages() {
                         const text = e.target.value;
                         setDrafts((old) => ({ ...old, [peerKey]: text }));
                       }}
-                      placeholder="Type your message..."
+                      placeholder={t("Type your message")}
                       className="min-w-0 flex-1 bg-[#18171E] border border-[#2A2932] rounded-xl px-4 py-2.5 text-xs sm:text-sm text-white placeholder:text-gray-500 outline-none focus:border-arcane-gold/50"
                     />
                     <button

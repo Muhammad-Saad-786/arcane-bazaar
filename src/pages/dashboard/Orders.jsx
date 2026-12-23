@@ -1,3 +1,5 @@
+import { useT } from "../../stores/useLanguageStore";
+import { Package, Gamepad2 } from "lucide-react";
 import DisputePanel from "../../components/safety/DisputePanel";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -5,7 +7,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   HiOutlineCheckCircle,
   HiOutlineChat,
-  HiOutlineShieldCheck,
   HiOutlineStar,
   HiOutlineExclamation,
   HiOutlineX,
@@ -24,7 +25,6 @@ import { supabase } from "../../lib/supabase";
 import Button from "../../components/ui/Button";
 import Spinner from "../../components/ui/Spinner";
 import SEO from "../../components/ui/SEO";
-import emptyOrdersImage from "/public/icons/pages/empty-orders.png";
 
 const statusBadges = {
   pending: {
@@ -60,12 +60,14 @@ const statusBadges = {
 };
 
 export default function Orders() {
+  const t = useT();
   const { user } = useAuthStore();
   const {
     orders,
     loading,
     fetchBuyerOrders,
-    changeOrder, error,
+    changeOrder,
+    error,
     subscribeToOrders,
     unsubscribeFromOrders,
   } = useOrderStore();
@@ -134,7 +136,11 @@ export default function Orders() {
       setComment("");
     } catch (err) {
       console.error("Submit review error:", err);
-      toast.error(err.code==="23505"?"This order has already been reviewed.":"Unable to submit a review for this order.");
+      toast.error(
+        err.code === "23505"
+          ? "This order has already been reviewed."
+          : "Unable to submit a review for this order.",
+      );
     } finally {
       setSubmittingReview(false);
     }
@@ -146,7 +152,8 @@ export default function Orders() {
       return;
     }
     const result = await changeOrder(disputeOrder.id, user.id, "dispute", {
-      p_reason: disputeReason, p_note: disputeDesc,
+      p_reason: disputeReason,
+      p_note: disputeDesc,
     });
     if (!result.success) return;
     setDisputeOrder(null);
@@ -160,7 +167,18 @@ export default function Orders() {
     toast.success(`${label} copied to clipboard!`);
   };
 
-  if (error) return <p role="alert">Orders could not load. <button className="text-amber-300 underline" onClick={() => fetchBuyerOrders(user.id)}>Retry</button></p>;
+  if (error)
+    return (
+      <p role="alert">
+        Orders could not load.{" "}
+        <button
+          className="text-amber-300 underline"
+          onClick={() => fetchBuyerOrders(user.id)}
+        >
+          Retry
+        </button>
+      </p>
+    );
   if (loading) {
     return (
       <div className="flex justify-center py-20">
@@ -177,64 +195,34 @@ export default function Orders() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#2A2932]">
           <div>
             <h1 className="text-2xl font-display font-extrabold text-white">
-              My Purchases
+              {t("My purchases")}
             </h1>
-            <p className="text-text-muted text-xs sm:text-sm mt-1 flex items-center gap-2">
-              <span>{orders.length} Total Orders</span>
-              <span>•</span>
-              <span className="text-emerald-400 flex items-center gap-1 font-medium">
-                <HiOutlineShieldCheck className="w-4 h-4" /> TradeShield™ Escrow
-                Protected
-              </span>
-            </p>
           </div>
-
-          <Link to="/marketplace">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="border border-[#2A2932] text-xs"
-            >
-              + Browse More Games
-            </Button>
-          </Link>
         </div>
-
         {orders.length === 0 ? (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="flex flex-col items-center justify-center py-16 px-4 bg-[#18171E] border border-[#2A2932] rounded-2xl text-center"
+            className="flex flex-col items-center justify-center py-12 px-4 bg-[#18171E] border border-[#2A2932] rounded-2xl text-center"
           >
-            <div className="w-28 h-28 mb-4">
-              <img
-                src={emptyOrdersImage}
-                alt="No orders"
-                className="w-full h-full object-contain opacity-75"
-              />
-            </div>
-            <h2 className="text-lg font-bold text-white">
-              No purchases placed yet
-            </h2>
-            <p className="text-text-muted text-xs mt-1 mb-5">
-              Explore accounts, instant top-ups, boosting, and in-game items
-              with escrow protection.
-            </p>
+            <Package size={28} className="text-zinc-400 mb-4" strokeWidth={1.5} />
+            <h2 className="text-lg font-bold text-white">{t("No orders yet")}</h2>
+
             <Link to="/marketplace">
-              <Button variant="gold" size="sm" className="font-bold">
-                Explore Marketplace
+              <Button variant="gold" size="sm" className="mt-4">
+                {t("Explore marketplace")}
               </Button>
             </Link>
           </motion.div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {orders.map((order) => {
-              const statusInfo =
-                statusBadges[order.status] || statusBadges.pending;
+              const statusInfo = statusBadges[order.status] || statusBadges.pending;
               const isDelivered = order.status === "delivered";
               const isCompleted = order.status === "completed";
               const hasDeliveredInfo = Boolean(
-                order.proof_path || order.delivery_note ||
+                order.proof_path ||
+                order.delivery_note ||
                 order.payment_proof ||
                 order.delivery_proof,
               );
@@ -242,7 +230,7 @@ export default function Orders() {
               return (
                 <div
                   key={order.id}
-                  className="bg-[#18171E] border border-[#2A2932] hover:border-[#2A2932]/90 rounded-2xl p-5 shadow-xl transition-all space-y-4"
+                  className="bg-[#18171E] border border-[#2A2932] hover:border-[#2A2932]/90 rounded-2xl p-5 shadow-xl transition-all space-y-3"
                 >
                   {/* Top Bar: Order ID, Status, Escrow Status & Time */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-[#2A2932]/70">
@@ -295,12 +283,10 @@ export default function Orders() {
                             className="w-8 h-8 object-contain"
                             onError={(e) => {
                               e.target.style.display = "none";
-                              e.target.parentElement.innerHTML =
-                                '<span class="text-xl">🎮</span>';
                             }}
                           />
                         ) : (
-                          <span className="text-xl">🎮</span>
+                          <Gamepad2 size={19} />
                         )}
                       </div>
 
@@ -314,7 +300,7 @@ export default function Orders() {
                         </h3>
                         {order.package_details && (
                           <span className="inline-block mt-0.5 px-2 py-0.5 rounded bg-[#141319] border border-[#2A2932] text-[11px] text-emerald-400 font-semibold">
-                            💎 {order.package_details}
+                            {order.package_details}
                           </span>
                         )}
                       </div>
@@ -334,8 +320,7 @@ export default function Orders() {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            order.seller?.username?.charAt(0).toUpperCase() ||
-                            "S"
+                            order.seller?.username?.charAt(0).toUpperCase() || "S"
                           )}
                         </div>
                         <div className="text-left">
@@ -362,8 +347,8 @@ export default function Orders() {
                       <div className="flex items-center gap-2.5 text-xs text-purple-300 font-medium">
                         <HiOutlineLightningBolt className="w-5 h-5 text-purple-400 shrink-0" />
                         <span>
-                          Seller has dispatched your credentials/order. Please
-                          inspect them now!
+                          Seller has dispatched your credentials/order. Please inspect them
+                          now!
                         </span>
                       </div>
 
@@ -373,8 +358,7 @@ export default function Orders() {
                         size="sm"
                         className="font-bold flex items-center gap-1.5 shadow-md shadow-arcane-gold/20"
                       >
-                        <HiOutlineEye className="w-4 h-4" /> View Credentials &
-                        Proof
+                        <HiOutlineEye className="w-4 h-4" /> View Credentials & Proof
                       </Button>
                     </div>
                   )}
@@ -389,8 +373,8 @@ export default function Orders() {
                           onClick={() => handleConfirmDelivery(order)}
                           className="font-bold flex items-center gap-1.5 shadow-md shadow-arcane-gold/20"
                         >
-                          <HiOutlineCheckCircle className="w-4 h-4" /> Confirm &
-                          Release Funds
+                          <HiOutlineCheckCircle className="w-4 h-4" /> Confirm & Release
+                          Funds
                         </Button>
                       )}
 
@@ -402,8 +386,7 @@ export default function Orders() {
                           onClick={() => setViewDetailsOrder(order)}
                           className="text-xs border border-[#2A2932] flex items-center gap-1 hover:border-arcane-gold/40"
                         >
-                          <HiOutlineEye className="w-4 h-4 text-arcane-gold" />{" "}
-                          View Details
+                          <HiOutlineEye className="w-4 h-4 text-arcane-gold" /> View Details
                         </Button>
                       )}
 
@@ -429,18 +412,30 @@ export default function Orders() {
                         className="text-xs border border-[#2A2932] flex items-center gap-1 hover:border-arcane-gold/40"
                       >
                         <HiOutlineChat className="w-4 h-4 text-arcane-gold" />{" "}
-                        Trade Chat
+                        {t("Trade chat")}
                       </Button>
                     </div>
 
                     {order.status === "pending" && order.checkout_key && (
-                      <button className="text-sm text-red-300 hover:underline" onClick={() => {
-                        if (window.confirm("Cancel this order and return the funds to your wallet?")) {
-                          changeOrder(order.id, user.id, "cancel", { p_reason: "Cancelled by buyer" });
-                        }
-                      }}>Cancel order</button>
+                      <button
+                        className="text-sm text-red-300 hover:underline"
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              "Cancel this order and return the funds to your wallet?",
+                            )
+                          ) {
+                            changeOrder(order.id, user.id, "cancel", {
+                              p_reason: "Cancelled by buyer",
+                            });
+                          }
+                        }}
+                      >
+                        Cancel order
+                      </button>
                     )}
-                    {order.checkout_key && ["accepted","delivered"].includes(order.status) && (
+                    {order.checkout_key &&
+                      ["accepted", "delivered"].includes(order.status) && (
                         <button
                           onClick={() => setDisputeOrder(order)}
                           className="text-xs text-text-muted hover:text-red-400 transition-colors"
@@ -464,12 +459,12 @@ export default function Orders() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[#18171E] border border-[#2A2932] rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+              className="bg-[#18171E] border border-[#2A2932] rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between pb-3 border-b border-[#2A2932]">
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <HiOutlineEye className="w-5 h-5 text-arcane-gold" />{" "}
-                  Delivered Details & Instructions
+                  <HiOutlineEye className="w-5 h-5 text-arcane-gold" /> Delivered Details &
+                  Instructions
                 </h3>
                 <button
                   onClick={() => setViewDetailsOrder(null)}
@@ -499,13 +494,10 @@ export default function Orders() {
                   {viewDetailsOrder.delivery_note && (
                     <button
                       type="button"
-                      onClick={() =>
-                        copyToClipboard(viewDetailsOrder.delivery_note)
-                      }
+                      onClick={() => copyToClipboard(viewDetailsOrder.delivery_note)}
                       className="text-xs text-arcane-gold hover:underline flex items-center gap-1 font-semibold normal-case"
                     >
-                      <HiOutlineClipboardCopy className="w-3.5 h-3.5" /> Copy
-                      Details
+                      <HiOutlineClipboardCopy className="w-3.5 h-3.5" /> Copy Details
                     </button>
                   )}
                 </label>
@@ -516,7 +508,8 @@ export default function Orders() {
               </div>
 
               {/* Delivery Proof Screenshot (if attached) */}
-              {(viewDetailsOrder.proof_path || viewDetailsOrder.payment_proof ||
+              {(viewDetailsOrder.proof_path ||
+                viewDetailsOrder.payment_proof ||
                 viewDetailsOrder.delivery_proof) && (
                 <div>
                   <label className="block text-xs font-bold text-white uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
@@ -531,17 +524,17 @@ export default function Orders() {
 
               {/* Modal Actions */}
               <div className="pt-2 flex gap-2">
-                {viewDetailsOrder.checkout_key && viewDetailsOrder.status === "delivered" && (
-                  <Button
-                    onClick={() => handleConfirmDelivery(viewDetailsOrder)}
-                    variant="gold"
-                    size="md"
-                    className="flex-1 font-bold shadow-md shadow-arcane-gold/20 flex items-center justify-center gap-1.5"
-                  >
-                    <HiOutlineCheckCircle className="w-4 h-4" /> Confirm &
-                    Release Funds
-                  </Button>
-                )}
+                {viewDetailsOrder.checkout_key &&
+                  viewDetailsOrder.status === "delivered" && (
+                    <Button
+                      onClick={() => handleConfirmDelivery(viewDetailsOrder)}
+                      variant="gold"
+                      size="md"
+                      className="flex-1 font-bold shadow-md shadow-arcane-gold/20 flex items-center justify-center gap-1.5"
+                    >
+                      <HiOutlineCheckCircle className="w-4 h-4" /> Confirm & Release Funds
+                    </Button>
+                  )}
                 <Button
                   onClick={() => setViewDetailsOrder(null)}
                   variant="ghost"
@@ -564,12 +557,12 @@ export default function Orders() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[#18171E] border border-[#2A2932] rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4"
+              className="bg-[#18171E] border border-[#2A2932] rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-3"
             >
               <div className="flex items-center justify-between border-b border-[#2A2932] pb-3">
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <HiOutlineStar className="w-5 h-5 text-arcane-gold" /> Rate
-                  Your Experience
+                  <HiOutlineStar className="w-5 h-5 text-arcane-gold" /> Rate Your
+                  Experience
                 </h3>
                 <button
                   onClick={() => setReviewOrder(null)}
@@ -581,8 +574,7 @@ export default function Orders() {
 
               <div className="text-center py-2">
                 <p className="text-xs text-text-muted mb-2">
-                  How was your trade with{" "}
-                  <strong>{reviewOrder.seller?.username}</strong>?
+                  How was your trade with <strong>{reviewOrder.seller?.username}</strong>?
                 </p>
                 <div className="flex justify-center gap-2 text-2xl text-amber-400">
                   {[1, 2, 3, 4, 5].map((star) => (
@@ -634,12 +626,12 @@ export default function Orders() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[#18171E] border border-[#2A2932] rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4"
+              className="bg-[#18171E] border border-[#2A2932] rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-3"
             >
               <div className="flex items-center justify-between border-b border-[#2A2932] pb-3">
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <HiOutlineExclamation className="w-5 h-5 text-red-400" /> Open
-                  Trade Dispute
+                  <HiOutlineExclamation className="w-5 h-5 text-red-400" /> Open Trade
+                  Dispute
                 </h3>
                 <button
                   onClick={() => setDisputeOrder(null)}
@@ -651,7 +643,11 @@ export default function Orders() {
 
               <div>
                 <label className="block text-xs text-text-muted mb-1">
-                  Both parties and reviewers can see your dispute. Leave out passwords and private information.<br /><br />Reason *
+                  Both parties and reviewers can see your dispute. Leave out passwords and
+                  private information.
+                  <br />
+                  <br />
+                  Reason *
                 </label>
                 <input
                   type="text"
@@ -664,9 +660,7 @@ export default function Orders() {
               </div>
 
               <div>
-                <label className="block text-xs text-text-muted mb-1">
-                  Details
-                </label>
+                <label className="block text-xs text-text-muted mb-1">Details</label>
                 <textarea
                   maxLength={4000}
                   value={disputeDesc}

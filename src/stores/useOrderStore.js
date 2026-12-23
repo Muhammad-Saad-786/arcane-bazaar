@@ -93,7 +93,6 @@ const useOrderStore = create((set, get) => ({
           const updated = payload.new;
           if (updated.status === "delivered") {
             toast("Your order has been marked as Delivered! Please inspect.", {
-              icon: "📦",
               style: {
                 background: "#1E1D24",
                 color: "#fff",

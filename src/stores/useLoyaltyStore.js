@@ -1,3 +1,4 @@
+import {Medal as LMedal,Gem as LGem,Crown as LCrown} from "lucide-react";
 import { create } from "zustand";
 import useAuthStore from "./useAuthStore";
 
@@ -6,35 +7,35 @@ const loyaltyTiers = {
     name: "Bronze",
     color: "text-amber-600",
     bg: "bg-amber-600/10",
-    icon: "🥉",
+    icon: LMedal,
     min: 0,
   },
   silver: {
     name: "Silver",
     color: "text-gray-300",
     bg: "bg-gray-300/10",
-    icon: "🥈",
+    icon: LMedal,
     min: 100,
   },
   gold: {
     name: "Gold",
     color: "text-arcane-gold",
     bg: "bg-arcane-gold/10",
-    icon: "🥇",
+    icon: LMedal,
     min: 500,
   },
   diamond: {
     name: "Diamond",
     color: "text-cyan-400",
     bg: "bg-cyan-400/10",
-    icon: "💎",
+    icon: LGem,
     min: 2000,
   },
   elite: {
     name: "Elite",
     color: "text-arcane-purple",
     bg: "bg-arcane-purple/10",
-    icon: "👑",
+    icon: LCrown,
     min: 5000,
   },
 };

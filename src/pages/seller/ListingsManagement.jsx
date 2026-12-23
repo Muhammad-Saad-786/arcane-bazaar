@@ -1,5 +1,7 @@
+import { useT } from "../../stores/useLanguageStore";
+import { Gamepad2 as LGamepad2, Eye as LEye } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   HiOutlinePencil,
@@ -59,6 +61,7 @@ function parseCSVLine(text) {
 }
 
 export default function ListingsManagement() {
+  const t = useT();
   const {
     listings,
     loading,
@@ -71,7 +74,6 @@ export default function ListingsManagement() {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
-
 
   // Bulk Upload State
   const [showBulkUpload, setShowBulkUpload] = useState(false);
@@ -96,7 +98,8 @@ export default function ListingsManagement() {
         const { data } = await supabase
           .from("listing_categories")
           .select("*")
-          .eq("game_id", bulkGame).abortSignal(controller.signal);
+          .eq("game_id", bulkGame)
+          .abortSignal(controller.signal);
         if (controller.signal.aborted) return;
         setBulkCategories(data || []);
       };
@@ -292,12 +295,8 @@ export default function ListingsManagement() {
             rank: rowData.rank || null,
             level: rowData.level ? Number.parseInt(rowData.level, 10) : null,
             server: rowData.server || null,
-            hero_count: rowData.hero_count
-              ? Number.parseInt(rowData.hero_count, 10)
-              : 0,
-            skin_count: rowData.skin_count
-              ? Number.parseInt(rowData.skin_count, 10)
-              : 0,
+            hero_count: rowData.hero_count ? Number.parseInt(rowData.hero_count, 10) : 0,
+            skin_count: rowData.skin_count ? Number.parseInt(rowData.skin_count, 10) : 0,
             amount_options: parsedAmountOptions,
             delivery_method: rowData.delivery_method || null,
             region: rowData.region || null,
@@ -305,15 +304,12 @@ export default function ListingsManagement() {
             service_type: rowData.service_type || null,
             target_rank: rowData.target_rank || null,
             item_name: rowData.item_name || null,
-            quantity: rowData.quantity
-              ? Number.parseInt(rowData.quantity, 10)
-              : 1,
+            quantity: rowData.quantity ? Number.parseInt(rowData.quantity, 10) : 1,
           };
         })
         .filter(
           (r) =>
-            r.title &&
-            (r.price > 0 || (r.amount_options && r.amount_options.length > 0)),
+            r.title && (r.price > 0 || (r.amount_options && r.amount_options.length > 0)),
         );
 
       if (rows.length === 0) {
@@ -340,8 +336,7 @@ export default function ListingsManagement() {
 
   const filtered = listings.filter((l) => {
     if (filter !== "all" && l.status !== filter) return false;
-    if (search && !l.title?.toLowerCase().includes(search.toLowerCase()))
-      return false;
+    if (search && !l.title?.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
 
@@ -353,20 +348,14 @@ export default function ListingsManagement() {
     );
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="space-y-6"
-    >
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <SEO title="Listings Management" />
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-2xl font-display font-extrabold text-white">
-            My Listings
+            {t("My Listings")}
           </h1>
-          <p className="text-text-muted text-sm mt-1">
-            {listings.length} total listings
-          </p>
+          <p className="text-text-muted text-sm mt-1">{listings.length} total listings</p>
         </div>
         <div className="flex gap-2">
           <Button
@@ -377,11 +366,6 @@ export default function ListingsManagement() {
           >
             <HiOutlineUpload className="w-4 h-4" /> Bulk Upload
           </Button>
-          <Link to="/sell">
-            <Button variant="gold">
-              <HiOutlineUpload className="w-4 h-4" /> Create Listing
-            </Button>
-          </Link>
         </div>
       </div>
 
@@ -408,10 +392,7 @@ export default function ListingsManagement() {
             }`}
           >
             {s} (
-            {s === "all"
-              ? listings.length
-              : listings.filter((l) => l.status === s).length}
-            )
+            {s === "all" ? listings.length : listings.filter((l) => l.status === s).length})
           </button>
         ))}
       </div>
@@ -456,17 +437,18 @@ export default function ListingsManagement() {
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-3xl opacity-20">
-                        🎮
+                        <LGamepad2 className="inline-block" size={16} />
                       </div>
                     )}
                     <div className="absolute top-2 left-2 flex gap-1">
                       <span
                         className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold tracking-wide uppercase ${
-                          statusColors[listing.status] ||
-                          "bg-white/10 text-white"
+                          statusColors[listing.status] || "bg-white/10 text-white"
                         }`}
                       >
-                        {listing.approval_status === 'pending' ? 'Under review' : listing.status}
+                        {listing.approval_status === "pending"
+                          ? "Under review"
+                          : listing.status}
                       </span>
                     </div>
                   </div>
@@ -480,8 +462,7 @@ export default function ListingsManagement() {
                       />
                     )}
                     <span className="text-xs text-text-muted">
-                      {listing.game?.name} •{" "}
-                      {listing.category?.name || "General"}
+                      {listing.game?.name} • {listing.category?.name || "General"}
                     </span>
                   </div>
 
@@ -507,18 +488,14 @@ export default function ListingsManagement() {
                       {listing.status === "active" && (
                         <>
                           <button
-                            onClick={() =>
-                              updateListingStatus(listing.id, "hidden")
-                            }
+                            onClick={() => updateListingStatus(listing.id, "hidden")}
                             className="p-1.5 cursor-pointer text-white rounded-lg hover:bg-[#1E1D24]"
                             title="Hide"
                           >
                             <HiOutlineEyeOff className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() =>
-                              updateListingStatus(listing.id, "sold")
-                            }
+                            onClick={() => updateListingStatus(listing.id, "sold")}
                             className="p-1.5 cursor-pointer text-green-400 rounded-lg hover:bg-[#1E1D24]"
                             title="Mark Sold"
                           >
@@ -526,17 +503,16 @@ export default function ListingsManagement() {
                           </button>
                         </>
                       )}
-                      {listing.approval_status === "approved" && listing.status === "hidden" && (
-                        <button
-                          onClick={() =>
-                            updateListingStatus(listing.id, "active")
-                          }
-                          className="p-1.5 cursor-pointer text-arcane-gold rounded-lg hover:bg-[#1E1D24]"
-                          title="Publish"
-                        >
-                          <HiOutlineEye className="w-4 h-4" />
-                        </button>
-                      )}
+                      {listing.approval_status === "approved" &&
+                        listing.status === "hidden" && (
+                          <button
+                            onClick={() => updateListingStatus(listing.id, "active")}
+                            className="p-1.5 cursor-pointer text-arcane-gold rounded-lg hover:bg-[#1E1D24]"
+                            title="Publish"
+                          >
+                            <HiOutlineEye className="w-4 h-4" />
+                          </button>
+                        )}
                       <button
                         onClick={() => deleteListing(listing.id)}
                         className="p-1.5 cursor-pointer text-red-400 rounded-lg hover:bg-[#1E1D24]"
@@ -562,10 +538,10 @@ export default function ListingsManagement() {
                   </div>
 
                   <div className="flex items-center justify-between mt-2 text-[11px] text-text-muted">
-                    <span>👁 {listing.views || 0} views</span>
                     <span>
-                      {new Date(listing.created_at).toLocaleDateString()}
+                      <LEye className="inline-block" size={16} /> {listing.views || 0} views
                     </span>
+                    <span>{new Date(listing.created_at).toLocaleDateString()}</span>
                   </div>
                 </div>
               </GlassCard>
@@ -585,9 +561,7 @@ export default function ListingsManagement() {
               className="glass-modal w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto bg-[#18171E] border border-[#2A2932] rounded-2xl"
             >
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-white font-semibold text-lg">
-                  Bulk Upload Listings
-                </h3>
+                <h3 className="text-white font-semibold text-lg">Bulk Upload Listings</h3>
                 <button
                   onClick={() => setShowBulkUpload(false)}
                   className="p-2 text-text-muted hover:text-white"
@@ -600,8 +574,8 @@ export default function ListingsManagement() {
                 <div className="flex items-start gap-2 text-xs text-text-muted">
                   <HiOutlineInformationCircle className="w-4 h-4 text-arcane-gold shrink-0 mt-0.5" />
                   <span>
-                    Upload standard listings, accounts, topups, boosting or
-                    items using our unified schema.
+                    Upload standard listings, accounts, topups, boosting or items using our
+                    unified schema.
                   </span>
                 </div>
                 <button
@@ -609,8 +583,8 @@ export default function ListingsManagement() {
                   onClick={downloadSampleTemplate}
                   className="text-arcane-gold text-xs font-medium hover:underline inline-flex items-center gap-1.5"
                 >
-                  <HiOutlineDownload className="w-3.5 h-3.5" /> Download Unified
-                  CSV Template
+                  <HiOutlineDownload className="w-3.5 h-3.5" /> Download Unified CSV
+                  Template
                 </button>
               </div>
 
@@ -654,9 +628,7 @@ export default function ListingsManagement() {
                 </>
               )}
 
-              <label className="block text-sm text-text-secondary mb-1.5">
-                CSV File *
-              </label>
+              <label className="block text-sm text-text-secondary mb-1.5">CSV File *</label>
               <input
                 type="file"
                 accept=".csv"

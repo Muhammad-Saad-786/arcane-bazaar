@@ -180,7 +180,7 @@ export default function AvatarPicker({ onClose }) {
                   onError={(e) => {
                     e.target.style.display = "none";
                     e.target.parentElement.innerHTML =
-                      '<div class="w-full h-full bg-[#141319] flex items-center justify-center text-xl text-arcane-gold font-bold">🎮</div>';
+                      '<div class="w-full h-full bg-[#141319] flex items-center justify-center text-xl text-arcane-gold font-bold">?</div>';
                   }}
                 />
               </button>

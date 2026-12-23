@@ -1,3 +1,15 @@
+import { useT } from "../../stores/useLanguageStore";
+import {
+  Medal as LMedal,
+  Gem as LGem,
+  Crown as LCrown,
+  FilePenLine as LFilePenLine,
+  RefreshCw as LRefreshCw,
+  Zap as LZap,
+  Map as LMap,
+  Gamepad2 as LGamepad2,
+  Hourglass as LHourglass,
+} from "lucide-react";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { HiOutlineGift, HiOutlineCheck, HiOutlineLockClosed } from "react-icons/hi";
@@ -10,35 +22,35 @@ import LoyaltyImage from "/public/icons/pages/points.png";
 const tiers = [
   {
     name: "Bronze",
-    icon: "🥉",
+    icon: LMedal,
     color: "text-amber-600",
     bg: "bg-amber-600/10",
     min: 0,
   },
   {
     name: "Silver",
-    icon: "🥈",
+    icon: LMedal,
     color: "text-gray-300",
     bg: "bg-gray-300/10",
     min: 100,
   },
   {
     name: "Gold",
-    icon: "🥇",
+    icon: LMedal,
     color: "text-arcane-gold",
     bg: "bg-arcane-gold/10",
     min: 500,
   },
   {
     name: "Diamond",
-    icon: "💎",
+    icon: LGem,
     color: "text-cyan-400",
     bg: "bg-cyan-400/10",
     min: 2000,
   },
   {
     name: "Elite",
-    icon: "👑",
+    icon: LCrown,
     color: "text-arcane-purple",
     bg: "bg-arcane-purple/10",
     min: 5000,
@@ -52,7 +64,7 @@ const achievements = [
     desc: "Write reviews for sellers",
     target: 1,
     points: 300,
-    icon: "📝",
+    icon: LFilePenLine,
   },
   {
     id: "trader",
@@ -60,7 +72,7 @@ const achievements = [
     desc: "Place 2 orders",
     target: 2,
     points: 400,
-    icon: "🔄",
+    icon: LRefreshCw,
   },
   {
     id: "speed",
@@ -68,7 +80,7 @@ const achievements = [
     desc: "Place 2 orders in one month",
     target: 2,
     points: 500,
-    icon: "⚡",
+    icon: LZap,
   },
   {
     id: "explorer",
@@ -76,7 +88,7 @@ const achievements = [
     desc: "Place order in each category",
     target: 1,
     points: 400,
-    icon: "🗺️",
+    icon: LMap,
   },
   {
     id: "collector",
@@ -84,7 +96,7 @@ const achievements = [
     desc: "Buy 5 different games",
     target: 5,
     points: 600,
-    icon: "🎮",
+    icon: LGamepad2,
   },
   {
     id: "veteran",
@@ -92,7 +104,7 @@ const achievements = [
     desc: "Member for 6 months",
     target: 1,
     points: 500,
-    icon: "⏳",
+    icon: LHourglass,
   },
   {
     id: "spender",
@@ -100,13 +112,13 @@ const achievements = [
     desc: "Spend $500 total",
     target: 1,
     points: 1000,
-    icon: "💎",
+    icon: LGem,
   },
 ];
 
 export default function Loyalty() {
-  const { getCurrentTier, getPoints, getTierProgress } =
-    useLoyaltyStore();
+  const t = useT();
+  const { getCurrentTier, getPoints, getTierProgress } = useLoyaltyStore();
   const { profile } = useAuthStore();
   const currentTier = getCurrentTier();
   const points = getPoints();
@@ -137,7 +149,7 @@ export default function Loyalty() {
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
                 <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white">
-                  Loyalty Program
+                  {t("Loyalty")}
                 </h1>
                 <p className="text-text-muted mt-1">
                   Earn points and unlock exclusive rewards
@@ -146,7 +158,9 @@ export default function Loyalty() {
               <div
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-full ${currentTier.bg} ${currentTier.color}`}
               >
-                <span className="text-xl">{currentTier.icon}</span>
+                <span className="text-xl">
+                  <currentTier.icon aria-hidden="true" size={18} className="inline-block" />
+                </span>
                 <span className="font-semibold">{currentTier.name} Rank</span>
               </div>
             </div>
@@ -155,9 +169,7 @@ export default function Loyalty() {
               <div className="mt-6 p-4 rounded-xl bg-arcane-dark/50">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm text-white">{currentTier.name}</span>
-                  <span className="text-sm text-white">
-                    {nextTierData.name}
-                  </span>
+                  <span className="text-sm text-white">{nextTierData.name}</span>
                 </div>
                 <div className="w-full h-3 bg-arcane-border rounded-full overflow-hidden">
                   <div
@@ -166,8 +178,12 @@ export default function Loyalty() {
                   />
                 </div>
                 <p className="text-sm text-arcane-gold mt-2 font-medium">
-                  {pointsToNext.toLocaleString()} points left till{" "}
-                  {nextTierData.name} {nextTierData.icon}
+                  {pointsToNext.toLocaleString()} points left till {nextTierData.name}{" "}
+                  <nextTierData.icon
+                    aria-hidden="true"
+                    size={18}
+                    className="inline-block"
+                  />
                 </p>
               </div>
             )}
@@ -224,9 +240,7 @@ export default function Loyalty() {
 
             {/* How it Works */}
             <GlassCard className="p-6">
-              <h2 className="text-lg font-semibold text-white mb-4">
-                How it Works
-              </h2>
+              <h2 className="text-lg font-semibold text-white mb-4">How it Works</h2>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {[
                   {
@@ -252,9 +266,7 @@ export default function Loyalty() {
                     <div className="w-8 h-8 rounded-full bg-arcane-purple/20 text-arcane-purple flex items-center justify-center mx-auto mb-2 text-sm font-bold">
                       {item.step}
                     </div>
-                    <h3 className="text-white font-medium text-sm">
-                      {item.title}
-                    </h3>
+                    <h3 className="text-white font-medium text-sm">{item.title}</h3>
                     <p className="text-text-muted text-xs mt-1">{item.desc}</p>
                   </div>
                 ))}
@@ -279,16 +291,12 @@ export default function Loyalty() {
                   className="flex items-center gap-4 p-4 rounded-xl bg-arcane-surface border border-arcane-border"
                 >
                   <div className="w-12 h-12 rounded-xl bg-arcane-elevated flex items-center justify-center text-2xl flex-shrink-0">
-                    {ach.icon}
+                    <ach.icon aria-hidden="true" size={18} className="inline-block" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-white font-medium text-sm">
-                      {ach.title}
-                    </h3>
+                    <h3 className="text-white font-medium text-sm">{ach.title}</h3>
                     <p className="text-text-muted text-xs">{ach.desc}</p>
-                    <p className="text-xs text-text-muted mt-1">
-                      0 / {ach.target}
-                    </p>
+                    <p className="text-xs text-text-muted mt-1">0 / {ach.target}</p>
                   </div>
                   <div className="text-right flex-shrink-0">
                     <span className="text-arcane-gold text-sm font-medium">
@@ -315,7 +323,7 @@ export default function Loyalty() {
                     <div
                       className={`w-12 h-12 rounded-xl ${tier.bg} flex items-center justify-center text-2xl`}
                     >
-                      {tier.icon}
+                      <tier.icon aria-hidden="true" size={18} className="inline-block" />
                     </div>
                     <div>
                       <h3 className={`font-bold ${tier.color}`}>{tier.name}</h3>

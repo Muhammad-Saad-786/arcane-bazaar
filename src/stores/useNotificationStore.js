@@ -61,7 +61,6 @@ const useNotificationStore = create((set, get) => ({
         set((state) => inbox([newNotif, ...state.notifications].slice(0, 50)));
 
         toast(newNotif.title || "New notification received", {
-          icon: "🔔",
           style: {
             background: "#1E1D24",
             color: "#fff",

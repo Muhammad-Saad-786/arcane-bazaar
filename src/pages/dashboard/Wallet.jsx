@@ -1,3 +1,4 @@
+import { useT } from "../../stores/useLanguageStore";
 import { useEffect } from "react";
 import { motion } from "framer-motion";
 import {
@@ -12,20 +13,26 @@ import Spinner from "../../components/ui/Spinner";
 import Button from "../../components/ui/Button";
 import SEO from "../../components/ui/SEO";
 export default function Wallet() {
-  const {
-    error,
-    transactions,
-    loading,
-    fetchWallet,
-    fetchTransactions,
-    formatBalance,
-  } = useWalletStore();
+  const t = useT();
+  const { error, transactions, loading, fetchWallet, fetchTransactions, formatBalance } =
+    useWalletStore();
 
   useEffect(() => {
     fetchWallet().then(fetchTransactions);
   }, [fetchWallet, fetchTransactions]);
 
-  if (error) return <p role="alert">Wallet unavailable. <button className="text-amber-300 underline" onClick={() => fetchWallet().then(fetchTransactions)}>Retry</button></p>;
+  if (error)
+    return (
+      <p role="alert">
+        Wallet unavailable.{" "}
+        <button
+          className="text-amber-300 underline"
+          onClick={() => fetchWallet().then(fetchTransactions)}
+        >
+          Retry
+        </button>
+      </p>
+    );
   if (loading)
     return (
       <div className="flex justify-center py-20">
@@ -36,9 +43,7 @@ export default function Wallet() {
   return (
     <>
       <SEO title="My Wallet" />
-      <h1 className="text-2xl font-display font-extrabold text-white">
-        My Wallet
-      </h1>
+      <h1 className="text-2xl font-display font-extrabold text-white">{t("Wallet")}</h1>
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -60,12 +65,14 @@ export default function Wallet() {
               Withdraw
             </Button>
           </div>
-          <p className="mt-3 text-xs text-text-muted">Wallet deposits and withdrawals are currently unavailable.</p>
+          <p className="mt-3 text-xs text-text-muted">
+            Wallet deposits and withdrawals are currently unavailable.
+          </p>
         </GlassCard>
 
         <GlassCard className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-white">Transactions</h2>
+            <h2 className="text-lg font-semibold text-white">{t("Transactions")}</h2>
             <button
               onClick={fetchTransactions}
               className="text-text-muted hover:text-white"
@@ -74,9 +81,7 @@ export default function Wallet() {
             </button>
           </div>
           {transactions.length === 0 ? (
-            <p className="text-text-muted text-center py-8">
-              No transactions yet
-            </p>
+            <p className="text-text-muted text-center py-8">No transactions yet</p>
           ) : (
             <div className="space-y-2">
               {transactions.map((tx) => (
@@ -95,9 +100,7 @@ export default function Wallet() {
                       )}
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-white capitalize">
-                        {tx.type}
-                      </p>
+                      <p className="text-sm font-medium text-white capitalize">{tx.type}</p>
                       <p className="text-xs text-text-muted">
                         {new Date(tx.created_at).toLocaleDateString()}
                       </p>

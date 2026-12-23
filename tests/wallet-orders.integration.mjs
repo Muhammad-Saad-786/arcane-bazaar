@@ -119,6 +119,26 @@ try {
   );
   await db.exec(realtime);
   console.log("Realtime publication and drift checks passed");
+  await db.exec(`
+    create table articles(slug text, is_published boolean);
+    insert into articles values ('guide', true), ('draft', false);
+    alter table articles enable row level security;
+    grant select on articles to anon, authenticated;
+    create policy "Anyone can read articles" on articles for select using (is_published);
+    create policy "Admins can manage articles" on articles for all using (
+      exists(select 1 from profiles where profiles.id = auth.uid() and profiles.role = 'admin')
+    );
+  `);
+  await db.exec(
+    readFileSync("supabase/migrations/202612240005_article_access.sql", "utf8"),
+  );
+  await login(buyer);
+  for (const role of ["anon", "authenticated"]) {
+    await db.exec("set role " + role);
+    assert.deepEqual((await db.query("select slug from articles")).rows, [{ slug: "guide" }]);
+    await db.exec("reset role");
+  }
+  console.log("Published article access and draft privacy checks passed");
   await db.exec(
     "begin; grant execute on function public.safety_queue(text,int) to anon; alter table public.wallets disable row level security;",
   );

@@ -1,3 +1,4 @@
+import {Medal as LMedal,Gem as LGem,Crown as LCrown} from "lucide-react";
 import { motion } from "framer-motion";
 import { HiOutlineGift } from "react-icons/hi";
 import useLoyaltyStore from "../../stores/useLoyaltyStore";
@@ -7,7 +8,7 @@ import LoyaltyBadge from "../../components/ui/LoyaltyBadge";
 const tiers = [
   {
     name: "Bronze",
-    icon: "🥉",
+    icon: LMedal,
     color: "text-amber-600",
     bg: "bg-amber-600/5",
     points: "0",
@@ -15,7 +16,7 @@ const tiers = [
   },
   {
     name: "Silver",
-    icon: "🥈",
+    icon: LMedal,
     color: "text-gray-300",
     bg: "bg-gray-300/5",
     points: "100",
@@ -23,7 +24,7 @@ const tiers = [
   },
   {
     name: "Gold",
-    icon: "🥇",
+    icon: LMedal,
     color: "text-arcane-gold",
     bg: "bg-arcane-gold/5",
     points: "500",
@@ -36,7 +37,7 @@ const tiers = [
   },
   {
     name: "Diamond",
-    icon: "💎",
+    icon: LGem,
     color: "text-cyan-400",
     bg: "bg-cyan-400/5",
     points: "2,000",
@@ -49,7 +50,7 @@ const tiers = [
   },
   {
     name: "Elite",
-    icon: "👑",
+    icon: LCrown,
     color: "text-arcane-purple",
     bg: "bg-arcane-purple/5",
     points: "5,000",
@@ -85,7 +86,7 @@ export default function Loyalty() {
           <div
             className={`w-20 h-20 rounded-2xl ${currentTier.bg} flex items-center justify-center text-4xl`}
           >
-            {currentTier.icon}
+            <currentTier.icon aria-hidden="true" size={18} className="inline-block"/>
           </div>
           <div className="flex-1 text-center sm:text-left">
             <div className="flex items-center gap-2 justify-center sm:justify-start">
@@ -100,7 +101,7 @@ export default function Loyalty() {
             {nextTier && (
               <p className="text-text-muted text-xs mt-2">
                 {nextTier.pointsNeeded.toLocaleString()} points to reach{" "}
-                {nextTier.name} {nextTier.icon}
+                {nextTier.name} <nextTier.icon aria-hidden="true" size={18} className="inline-block"/>
               </p>
             )}
           </div>
@@ -119,7 +120,7 @@ export default function Loyalty() {
             className={`p-5 ${currentTier.name === tier.name ? "border-arcane-gold/30" : ""}`}
           >
             <div className="flex items-center gap-3 mb-3">
-              <span className="text-2xl">{tier.icon}</span>
+              <span className="text-2xl"><tier.icon aria-hidden="true" size={18} className="inline-block"/></span>
               <div>
                 <p className={`font-bold ${tier.color}`}>{tier.name}</p>
                 <p className="text-xs text-text-muted">{tier.points}+ points</p>

@@ -1,3 +1,4 @@
+import { useT } from "../stores/useLanguageStore";
 import { listingFields } from "../lib/listingFields";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -13,6 +14,7 @@ import Button from "../components/ui/Button";
 import SEO from "../components/ui/SEO";
 
 export default function Checkout() {
+  const t = useT();
   const { listingId } = useParams();
   const [params] = useSearchParams();
   const packageIndex = Number(params.get("package") || 0);
@@ -104,7 +106,7 @@ export default function Checkout() {
       >
         <ArrowLeft size={16} /> Back to listing
       </Link>
-      <h1 className="font-display font-extrabold text-3xl my-6">Review your order</h1>
+      <h1 className="font-display font-extrabold text-3xl my-6">{t("Checkout")}</h1>
       {failure && (
         <div role="alert" className="my-5 bg-amber-400/10 text-amber-200 p-4 rounded-xl">
           {failure}{" "}
@@ -230,10 +232,10 @@ export default function Checkout() {
             </div>
           </div>
           <aside className="glass-card p-5 lg:sticky lg:top-32">
-            <h2 className="text-lg font-semibold">Order summary</h2>
+            <h2 className="text-lg font-semibold">{t("Order summary")}</h2>
             <div className="border-y border-white/10 my-4 py-4">
               <div className="flex justify-between items-center gap-2 flex-wrap">
-                <span>Total</span>
+                <span>{t("Total")}</span>
                 <strong className="text-2xl text-amber-300">{usd(amount)}</strong>
               </div>
               {selectedCurrency !== "USD" && (

@@ -1,3 +1,4 @@
+import { useT } from "../../stores/useLanguageStore";
 import AccountSecurity from "../../components/auth/AccountSecurity";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -57,6 +58,7 @@ const emailNotifications = [
 ];
 
 export default function ProfileSettings() {
+  const t = useT();
   const { profile, updateProfile } = useAuthStore();
   const [bio, setBio] = useState(profile?.bio || "");
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
@@ -132,9 +134,7 @@ export default function ProfileSettings() {
         animate={{ opacity: 1 }}
         className="space-y-6 max-w-full mx-auto"
       >
-        <h1 className="text-2xl font-display font-extrabold text-white">
-          Account Settings
-        </h1>
+        <h1 className="text-2xl font-display font-extrabold text-white">{t("Settings")}</h1>
 
         {/* Profile Section */}
         <GlassCard className="p-6">

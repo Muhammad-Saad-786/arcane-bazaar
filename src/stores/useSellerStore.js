@@ -365,7 +365,6 @@ const useSellerStore = create((set, get) => ({
     if (orders >= 200)
       return {
         name: "Elite",
-        icon: "👑",
         color: "text-arcane-gold",
         bg: "bg-arcane-gold/10",
         minOrders: 200,
@@ -374,7 +373,6 @@ const useSellerStore = create((set, get) => ({
     if (orders >= 50)
       return {
         name: "Professional",
-        icon: "💼",
         color: "text-purple-400",
         bg: "bg-purple-500/10",
         minOrders: 50,
@@ -383,7 +381,6 @@ const useSellerStore = create((set, get) => ({
     if (orders >= 10)
       return {
         name: "Experienced",
-        icon: "📈",
         color: "text-blue-400",
         bg: "bg-blue-500/10",
         minOrders: 10,
@@ -391,7 +388,6 @@ const useSellerStore = create((set, get) => ({
       };
     return {
       name: "New Seller",
-      icon: "🌱",
       color: "text-green-400",
       bg: "bg-green-500/10",
       minOrders: 0,

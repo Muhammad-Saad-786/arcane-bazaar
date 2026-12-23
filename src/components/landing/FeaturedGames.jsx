@@ -1,9 +1,11 @@
+import { useT } from "../../stores/useLanguageStore";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Search } from "lucide-react";
 import useNavbarStore from "../../stores/useNavbarStore";
 
 export default function FeaturedGames() {
+  const t = useT();
   const { games, loading, loaded, error, initialize } = useNavbarStore();
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(false);
@@ -15,7 +17,7 @@ export default function FeaturedGames() {
     <section className="section-container pt-10 pb-4">
       <div className="flex flex-wrap gap-4 items-center justify-between mb-5">
         <h2 className="text-2xl font-display font-extrabold tracking-tight">
-          Browse games
+          {t("Browse games")}
         </h2>
         <label className="flex gap-2 items-center bg-arcane-surface rounded-xl border border-arcane-border px-3 focus-within:border-amber-400 w-full sm:w-64">
           <Search size={16} className="text-text-muted" />
@@ -24,7 +26,7 @@ export default function FeaturedGames() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Find a game"
-            placeholder="Find a game"
+            placeholder={t("Find a game")}
             className="py-2.5 text-sm min-w-0 w-full outline-none"
           />
         </label>
@@ -82,7 +84,7 @@ export default function FeaturedGames() {
           aria-expanded={expanded}
           className="block mx-auto mt-5 text-sm font-semibold text-amber-300 hover:underline"
         >
-          {expanded ? "Show fewer games" : "View all " + games.length + " games"}
+          {expanded ? t("Show less") : t("View all") + " (" + games.length + ")"}
         </button>
       )}
     </section>

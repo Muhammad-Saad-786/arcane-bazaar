@@ -9,6 +9,7 @@ The browser uses three database functions in [the wallet migration](migrations/2
 3. Apply [0002 trust and safety](migrations/202612220002_trust_safety.sql) for seller checks, reports, holds, private statements and dispute resolution. This also grants owner-only recent history updates and recipient-only read receipts.
 4. Apply [0003 account security](migrations/202612220003_account_security.sql) for verified sessions, staff access, activity alerts, chat blocking, verified reviews, suspension appeals, and additional session checks for wallet history.
 5. Apply [0004 marketplace Realtime](migrations/202612220004_marketplace_realtime.sql) to add orders, messages and notifications to the existing supabase_realtime publication. The migration checks primary keys, RLS and session policies first. It preserves default replica identity and table permissions. Reapplying this migration skips tables already present.
+6. Apply [0005 article access](migrations/202612240005_article_access.sql) to restore published Help Center reads. The admin policy checks the current session and role without exposing private profile columns.
 
 The permissions check flags existing sensitive read grants as blockers. Those grants are the reason to run the privacy patch first. Verify that the findings disappear after applying it. A manual SQL execution does not by itself record a Supabase CLI migration version. Compare installed objects and migration history before using any bulk migration command.
 
@@ -18,7 +19,7 @@ Run `npm ci`, `npm test`, `npm run lint` and `npm run build` from the project ro
 
 ## Hosted verification
 
-All five migrations are installed on arcane-bazaar and match the CLI migration history. The wallet, trust and account security migrations each ran first as a rollback rehearsal and again after installation.
+All six migrations are installed on arcane-bazaar and match the CLI migration history. The wallet, trust and account security migrations each ran first as a rollback rehearsal and again after installation.
 
 [verify_staging.sql](verify_staging.sql) is the cumulative post-install test. Run the entire file only on a staging project after checking for external signup hooks and other side effects. It uses temporary test identities, simulated Auth claims, private proof metadata, listings, and ledger entries inside a transaction ending in ROLLBACK. It expects a quiet review queue so test cases appear on the first page. Sequence numbers can advance. Do not run selected fragments.
 
@@ -87,7 +88,7 @@ Stage [the trust and safety migration](migrations/202612220002_trust_safety.sql)
 
 ## Phase 2 account security
 
-The [account security migration](migrations/202612220003_account_security.sql) runs fourth. All five migrations require the existing marketplace schema. None of the automated tests deploy migrations or need live credentials.
+The [account security migration](migrations/202612220003_account_security.sql) runs fourth. All six migrations require the existing marketplace schema. None of the automated tests deploy migrations or need live credentials.
 
 ### Before staging
 

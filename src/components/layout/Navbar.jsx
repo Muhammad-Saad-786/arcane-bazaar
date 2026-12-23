@@ -1,3 +1,5 @@
+import { Gamepad2 } from "lucide-react";
+import { useT } from "../../stores/useLanguageStore";
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -31,6 +33,7 @@ const mainCategories = [
 ];
 
 export default function Navbar() {
+  const t = useT();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
@@ -130,7 +133,7 @@ export default function Navbar() {
           {/* Top Row */}
           <div className="flex items-center justify-between h-16 gap-1 sm:gap-4">
             <Logo size="sm" />
-            <div className="hidden lg:flex flex-1 max-w-full mx-4">
+            <div className="hidden lg:flex flex-1 max-w-[540px] mx-2">
               <SmartSearch />
             </div>
             <div className="flex items-center gap-0.5 sm:gap-2">
@@ -173,11 +176,11 @@ export default function Navbar() {
                     to="/login"
                     className="px-2 py-2 text-xs sm:text-sm whitespace-nowrap hover:text-amber-300"
                   >
-                    Sign in
+                    {t("Sign in")}
                   </Link>
                   <Link to="/register" className="hidden sm:block">
                     <Button variant="primary" size="sm">
-                      Register
+                      {t("Register")}
                     </Button>
                   </Link>
                 </div>
@@ -207,7 +210,7 @@ export default function Navbar() {
               className="px-3 py-2 text-sm font-semibold text-amber-300 rounded-xl hover:bg-white/5"
               aria-current={location.pathname === "/marketplace" ? "page" : undefined}
             >
-              Marketplace
+              {t("Marketplace")}
             </Link>
             {mainCategories.map((cat) => (
               <div key={cat.key}>
@@ -219,7 +222,7 @@ export default function Navbar() {
                       : "hover:bg-arcane-surface/50"
                   }`}
                 >
-                  {cat.label}
+                  {t(cat.label)}
                   <HiOutlineChevronDown
                     className={`w-4 h-4 transition-transform duration-200 ${
                       activeDropdown === cat.key ? "rotate-180" : ""
@@ -295,7 +298,7 @@ export default function Navbar() {
                               ))
                             ) : (
                               <p className="text-xs text-text-muted px-3 py-4 text-center">
-                                No {cat.label} matching "{dropdownSearch}"
+                                No {t(cat.label)} matching "{dropdownSearch}"
                               </p>
                             )}
                           </div>
@@ -303,7 +306,7 @@ export default function Navbar() {
                             onClick={() => handleAllCategoryTypeClick(cat.key)}
                             className="flex items-center gap-1 mt-3 px-3 py-1.5 text-xs text-arcane-purple hover:text-arcane-gold-light transition-colors font-semibold"
                           >
-                            Browse All {cat.label}{" "}
+                            Browse All {t(cat.label)}{" "}
                             <HiOutlineChevronRight className="w-3 h-3" />
                           </button>
                         </div>
@@ -330,7 +333,7 @@ export default function Navbar() {
                                       />
                                     ) : (
                                       <div className="w-full h-full flex items-center justify-center text-sm">
-                                        🎮
+                                        <Gamepad2 size={18} />
                                       </div>
                                     )}
                                   </div>
@@ -358,10 +361,13 @@ export default function Navbar() {
               </div>
             ))}
             <Link
-              to="/become-seller"
-              className="ml-auto py-2 px-2 text-sm hover:text-amber-300"
+              to="/help"
+              className="ms-auto px-2 text-sm text-zinc-300 hover:text-amber-300"
             >
-              Start selling
+              {t("Help center")}
+            </Link>
+            <Link to="/become-seller" className="py-2 px-2 text-sm hover:text-amber-300">
+              {t("Start selling")}
             </Link>
           </div>
 
@@ -406,34 +412,34 @@ export default function Navbar() {
                   to="/marketplace"
                   onClick={() => setIsMobileOpen(false)}
                 >
-                  Browse marketplace
+                  {t("Explore marketplace")}
                 </Link>
                 <Link
                   className="block p-3"
                   to="/become-seller"
                   onClick={() => setIsMobileOpen(false)}
                 >
-                  Start selling
+                  {t("Start selling")}
                 </Link>
                 <Link className="block p-3" to="/saved">
                   Saved listings ({savedCount})
                 </Link>
                 <Link className="block p-3" to="/help">
-                  Help center
+                  {t("Help center")}
                 </Link>
                 <p className="text-xs text-text-muted uppercase tracking-wider px-2">
                   Categories
                 </p>
                 {mainCategories.map((cat) => (
                   <button
-                    key={cat.label}
+                    key={t(cat.label)}
                     onClick={() => {
                       setIsMobileOpen(false);
                       navigate(`/marketplace?type=${cat.key}`);
                     }}
                     className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-white hover:bg-arcane-surface text-base font-medium text-left"
                   >
-                    {cat.label}
+                    {t(cat.label)}
                   </button>
                 ))}
                 <div className="border-t border-arcane-border pt-4">
@@ -463,7 +469,7 @@ export default function Navbar() {
                         className="block"
                       >
                         <Button variant="ghost" className="w-full">
-                          Sign In
+                          {t("Sign in")}
                         </Button>
                       </Link>
                       <Link
@@ -472,7 +478,7 @@ export default function Navbar() {
                         className="block"
                       >
                         <Button variant="primary" className="w-full">
-                          Register
+                          {t("Register")}
                         </Button>
                       </Link>
                     </div>

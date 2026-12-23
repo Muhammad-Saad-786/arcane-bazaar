@@ -13,7 +13,7 @@ import ListingImage from "./ListingImage";
 import SaveButton from "./SaveButton";
 import useCurrencyStore from "../../stores/useCurrencyStore";
 
-export default function ListingCard({ listing }) {
+export default function ListingCard({ listing, compact = false }) {
   const { formatPrice } = useCurrencyStore();
 
   const isSold = listing.status === "sold";
@@ -45,6 +45,36 @@ export default function ListingCard({ listing }) {
     return formatPrice(listing.price || 0);
   };
 
+  if (compact)
+    return (
+      <article className="group relative overflow-hidden rounded-xl border border-white/10 bg-[#19191f] hover:border-amber-300/50 transition-colors">
+        <div className="absolute end-1 top-1 z-10">
+          <SaveButton listing={listing} />
+        </div>
+        <Link to={"/listing/" + listing.id} className="block">
+          <div className="grid place-items-center aspect-[2/1] overflow-hidden bg-black/20">
+            <ListingImage listing={listing} />
+          </div>
+          <div className="p-3">
+            <p className="text-xs text-zinc-400 truncate">
+              {listing.game?.name || listing.category?.name}
+            </p>
+            <h3 className="mt-1 text-sm leading-5 font-medium line-clamp-2 h-10 break-words">
+              {listing.title}
+            </h3>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <strong className="text-sm text-amber-300">{renderPrice()}</strong>
+              {rating > 0 && (
+                <span className="flex items-center gap-1 text-xs text-zinc-300">
+                  <HiOutlineStar />
+                  {rating.toFixed(1)}
+                </span>
+              )}
+            </div>
+          </div>
+        </Link>
+      </article>
+    );
   return (
     <motion.div
       initial={{ opacity: 0, y: 15 }}

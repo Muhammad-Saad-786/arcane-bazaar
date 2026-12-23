@@ -1,3 +1,10 @@
+import { useT } from "../../stores/useLanguageStore";
+import {
+  TrendingUp as LTrendingUp,
+  Eye as LEye,
+  Wallet as LWallet,
+  CalendarDays as LCalendarDays,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { supabase } from "../../lib/supabase";
@@ -7,6 +14,7 @@ import GlassCard from "../../components/ui/GlassCard";
 import Spinner from "../../components/ui/Spinner";
 
 export default function Analytics() {
+  const t = useT();
   const { user } = useAuthStore();
   const [analytics, setAnalytics] = useState(null);
   const [attempt, setAttempt] = useState(0);
@@ -77,7 +85,9 @@ export default function Analytics() {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
       <div>
-        <h1 className="text-2xl font-display font-extrabold text-white">Analytics</h1>
+        <h1 className="text-2xl font-display font-extrabold text-white">
+          {t("Analytics")}
+        </h1>
         <p className="text-text-muted text-sm mt-1">
           Sales include completed USD orders with released payments.
         </p>
@@ -88,25 +98,25 @@ export default function Analytics() {
           {
             label: "Total Views",
             value: analytics?.totalViews?.toLocaleString() || "0",
-            icon: "👁",
+            icon: LEye,
             color: "text-blue-400",
           },
           {
             label: "Total Sales",
             value: analytics?.totalSales || "0",
-            icon: "💰",
+            icon: LWallet,
             color: "text-arcane-gold",
           },
           {
             label: "Conversion Rate",
             value: `${analytics?.conversionRate || 0}%`,
-            icon: "📈",
+            icon: LTrendingUp,
             color: "text-green-400",
           },
           {
             label: "Sales in 30 days",
             value: analytics?.monthlySales || "0",
-            icon: "📅",
+            icon: LCalendarDays,
             color: "text-purple-400",
           },
         ].map((stat, i) => (
@@ -116,8 +126,10 @@ export default function Analytics() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
           >
-            <GlassCard className="p-5 text-center">
-              <div className="text-2xl mb-2">{stat.icon}</div>
+            <GlassCard className="p-4 text-start">
+              <div className="text-zinc-400 mb-1">
+                <stat.icon aria-hidden="true" size={18} className="inline-block" />
+              </div>
               <div className={`text-xl font-extrabold ${stat.color}`}>{stat.value}</div>
               <div className="text-text-muted text-xs mt-1">{stat.label}</div>
             </GlassCard>

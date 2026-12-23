@@ -25,7 +25,7 @@ export default function CurrencySelector() {
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-2 rounded-xl bg-arcane-surface border border-arcane-border hover:border-arcane-purple/30 transition-all text-sm"
       >
-        <span className="hidden sm:inline text-text-muted">{current?.flag}</span>
+
         <span className="text-white text-sm">{current?.code}</span>
         <HiOutlineChevronDown
           className={`w-4 h-4 text-text-muted transition-transform ${isOpen ? "rotate-180" : ""}`}
@@ -58,7 +58,7 @@ export default function CurrencySelector() {
                       : ""
                   }`}
                 >
-                  <span className="text-lg">{currency.flag}</span>
+
                   <div className="flex-1 text-left">
                     <p className="font-medium text-white">{currency.code}</p>
                     <p className="text-xs text-text-muted">{currency.name}</p>

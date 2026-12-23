@@ -1,3 +1,4 @@
+import { useT } from "../../stores/useLanguageStore";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
@@ -7,7 +8,18 @@ import Spinner from "../../components/ui/Spinner";
 import Button from "../../components/ui/Button";
 import SEO from "../../components/ui/SEO";
 import emptyNotificationImage from "/public/icons/pages/notifications.png";
-import { HiOutlineBell, HiOutlineCheck, HiOutlineTrash, HiOutlineExclamation, HiOutlineBan, HiOutlineCash, HiOutlineShieldCheck, HiOutlineShoppingBag, HiOutlineChat, HiOutlineStar } from "react-icons/hi";
+import {
+  HiOutlineBell,
+  HiOutlineCheck,
+  HiOutlineTrash,
+  HiOutlineExclamation,
+  HiOutlineBan,
+  HiOutlineCash,
+  HiOutlineShieldCheck,
+  HiOutlineShoppingBag,
+  HiOutlineChat,
+  HiOutlineStar,
+} from "react-icons/hi";
 
 const typeConfig = {
   security: {
@@ -63,6 +75,7 @@ const filterTabs = [
 ];
 
 export default function Notifications() {
+  const t = useT();
   const { user } = useAuthStore();
   const {
     notifications,
@@ -87,7 +100,12 @@ export default function Notifications() {
     return () => {
       unsubscribeFromNotifications();
     };
-  }, [user?.id, fetchNotifications, subscribeToNotifications, unsubscribeFromNotifications]);
+  }, [
+    user?.id,
+    fetchNotifications,
+    subscribeToNotifications,
+    unsubscribeFromNotifications,
+  ]);
 
   const getTimeAgo = (date) => {
     const diff = new Date() - new Date(date);
@@ -125,34 +143,23 @@ export default function Notifications() {
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h1 className="text-2xl font-display font-extrabold text-white">
-            Notifications
+            {t("Notifications")}
             {unreadCount > 0 && (
-              <span className="ml-2 px-2.5 py-0.5 bg-arcane-gold text-[#141319] text-xs font-bold rounded-full">
+              <span className="ml-2 px-2.5 py-0.5 border-b-2 border-amber-300 rounded-none text-amber-300 text-xs font-bold rounded-full">
                 {unreadCount} new
               </span>
             )}
           </h1>
-          <p className="text-text-muted text-xs sm:text-sm mt-1">
-            Stay updated with your orders and trading activity
-          </p>
         </div>
 
         <div className="flex gap-2">
           {unreadCount > 0 && (
-            <Button
-              onClick={() => markAllAsRead(user?.id)}
-              variant="ghost"
-              size="sm"
-            >
-              <HiOutlineCheck className="w-4 h-4" /> Mark All Read
+            <Button onClick={() => markAllAsRead(user?.id)} variant="ghost" size="sm">
+              <HiOutlineCheck className="w-4 h-4" /> {t("Mark all read")}
             </Button>
           )}
           {notifications.length > 0 && (
-            <Button
-              onClick={() => deleteAll(user?.id)}
-              variant="ghost"
-              size="sm"
-            >
+            <Button onClick={() => deleteAll(user?.id)} variant="ghost" size="sm">
               <HiOutlineTrash className="w-4 h-4" /> Clear All
             </Button>
           )}
@@ -160,7 +167,7 @@ export default function Notifications() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex gap-2 flex-wrap sm:mt-8 mt-5">
+      <div className="flex gap-1 overflow-x-auto whitespace-nowrap mt-5 border-b border-white/10">
         {filterTabs.map((tab) => {
           const count =
             tab.key === "all"
@@ -176,10 +183,10 @@ export default function Notifications() {
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer  ${
                 activeFilter === tab.key
                   ? "bg-arcane-gold text-[#141319]"
-                  : "bg-[#18171E] text-white  border border-[#2A2932]"
+                  : "text-zinc-400 hover:text-white"
               }`}
             >
-              {tab.label} ({count})
+              {t(tab.label)} <span className="ms-1 opacity-70">{count}</span>
             </button>
           );
         })}
@@ -200,9 +207,7 @@ export default function Notifications() {
               />
             </div>
             <h3 className="text-base sm:text-lg font-bold text-white text-center">
-              {activeFilter === "unread"
-                ? "You're all caught up!"
-                : "No notifications yet"}
+              {activeFilter === "unread" ? "You're all caught up!" : "No notifications yet"}
             </h3>
           </div>
         ) : (
@@ -219,9 +224,7 @@ export default function Notifications() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, x: 50 }}
                     className={`relative p-4 rounded-xl border transition-all ${config.bg} border-[#2A2932] ${
-                      !n.read
-                        ? "ring-1 ring-arcane-gold/30 bg-[#1E1D24]"
-                        : "opacity-75"
+                      !n.read ? "ring-1 ring-arcane-gold/30 bg-[#1E1D24]" : "opacity-75"
                     }`}
                   >
                     <div className="flex items-start gap-3">

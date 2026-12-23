@@ -1,3 +1,4 @@
+import { useT } from "../../stores/useLanguageStore";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -13,14 +14,11 @@ import Button from "../../components/ui/Button";
 import toast from "react-hot-toast";
 
 export default function SellerSettings() {
+  const t = useT();
   const { profile, updateProfile } = useAuthStore();
   const { toggleVacationMode } = useSellerStore();
-  const [deliveryTime, setDeliveryTime] = useState(
-    profile?.delivery_time || "30",
-  );
-  const [vacationMode, setVacationMode] = useState(
-    profile?.vacation_mode || false,
-  );
+  const [deliveryTime, setDeliveryTime] = useState(profile?.delivery_time || "30");
+  const [vacationMode, setVacationMode] = useState(profile?.vacation_mode || false);
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
@@ -45,14 +43,11 @@ export default function SellerSettings() {
       animate={{ opacity: 1 }}
       className="space-y-6 max-w-full mx-auto"
     >
-      <h1 className="text-2xl font-display font-extrabold text-white">
-        Settings
-      </h1>
+      <h1 className="text-2xl font-display font-extrabold text-white">{t("Settings")}</h1>
 
       <GlassCard className="p-6">
         <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          <HiOutlineCreditCard className="w-5 h-5 text-arcane-gold" /> Payment
-          Methods
+          <HiOutlineCreditCard className="w-5 h-5 text-arcane-gold" /> Payment Methods
         </h2>
         <p className="text-text-muted text-sm mb-4">
           Add withdrawal methods to receive your earnings
@@ -93,8 +88,7 @@ export default function SellerSettings() {
 
       <GlassCard className="p-6">
         <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          <HiOutlineClock className="w-5 h-5 text-arcane-gold" /> Delivery
-          Settings
+          <HiOutlineClock className="w-5 h-5 text-arcane-gold" /> Delivery Settings
         </h2>
         <div>
           <label className="text-sm text-text-secondary mb-2 block">
@@ -133,8 +127,7 @@ export default function SellerSettings() {
 
       <GlassCard className="p-6">
         <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          <HiOutlineBell className="w-5 h-5 text-arcane-gold" /> Notification
-          Preferences
+          <HiOutlineBell className="w-5 h-5 text-arcane-gold" /> Notification Preferences
         </h2>
         {[
           "New order",

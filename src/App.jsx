@@ -88,7 +88,7 @@ function App() {
       ) : (
         <>
           {/* Support Agent */}
-          <SupportAgent />
+          {!/^\/(seller-)?dashboard(\/|$)/.test(location.pathname) && <SupportAgent />}
           <RouteBoundary
             key={location.pathname + (location.pathname === "/sell" ? location.search : "")}
           >
@@ -155,6 +155,12 @@ function App() {
 
                 {/* No Layout */}
                 <Route path="/help" element={<HelpCenter />} />
+                <Route
+                  path="/refund"
+                  element={<Navigate replace to="/help/article/refund-return-policy" />}
+                />
+                <Route path="/help/articles" element={<HelpCenter />} />
+                <Route path="/help/:slug" element={<HelpCenter />} />
                 <Route path="/help/category/:category" element={<CategoryPage />} />
                 <Route path="/help/article/:slug" element={<ArticleDetail />} />
                 <Route path="/login" element={<Login />} />

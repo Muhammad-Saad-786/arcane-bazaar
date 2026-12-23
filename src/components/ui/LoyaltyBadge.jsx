@@ -14,7 +14,7 @@ export default function LoyaltyBadge({ showProgress = false, size = "sm" }) {
       <div
         className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full ${tier.bg} ${tier.color}`}
       >
-        <span>{tier.icon}</span>
+        <span><tier.icon size={15} className="inline-block"/></span>
         <span className={`text-${size === "sm" ? "xs" : "sm"} font-semibold`}>
           {tier.name} Rank
         </span>
@@ -40,7 +40,7 @@ export default function LoyaltyBadge({ showProgress = false, size = "sm" }) {
           </div>
           <p className="text-xs text-text-muted mt-1">
             {nextTier.pointsNeeded.toLocaleString()} points to {nextTier.name}{" "}
-            {nextTier.icon}
+            <nextTier.icon size={15} className="inline-block"/>
           </p>
         </div>
       )}

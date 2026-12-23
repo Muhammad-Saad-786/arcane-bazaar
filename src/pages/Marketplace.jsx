@@ -1,3 +1,4 @@
+import { useT } from "../stores/useLanguageStore";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -98,6 +99,7 @@ const SkeletonCard = () => (
 );
 
 export default function Marketplace() {
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
@@ -207,7 +209,7 @@ export default function Marketplace() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl sm:text-3xl font-display font-extrabold tracking-tight">
-                {currentGame ? currentGame.name : "Global Marketplace"}
+                {currentGame ? currentGame.name : t("Marketplace")}
               </h1>
               {currentGame?.icon && (
                 <img
@@ -225,7 +227,7 @@ export default function Marketplace() {
                     ? "Updating listings..."
                     : error
                       ? "Listings unavailable"
-                      : totalCount.toLocaleString() + " active listings"}
+                      : totalCount.toLocaleString() + " " + t("Active listings")}
               </span>
             </p>
           </div>
@@ -242,7 +244,7 @@ export default function Marketplace() {
                 onChange={(e) => {
                   setFilter("search", e.target.value);
                 }}
-                placeholder="Search offers"
+                placeholder={t("Search games and listings")}
                 className="w-full bg-[#18171E] border border-[#2A2932] rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-gray-500 outline-none focus:border-arcane-gold/50 transition-all"
               />
               {filters.search && (
@@ -266,7 +268,7 @@ export default function Marketplace() {
             >
               {sortOptions.map((opt) => (
                 <option key={opt.value} value={opt.value} className="bg-[#18171E]">
-                  {opt.label}
+                  {t(opt.label)}
                 </option>
               ))}
             </select>
@@ -289,7 +291,7 @@ export default function Marketplace() {
             value={filters.game}
             onChange={(e) => handleGameSelect(e.target.value)}
           >
-            <option value="">All games</option>
+            <option value="">{t("All games")}</option>
             {games.map((game) => (
               <option key={game.id} value={game.slug}>
                 {game.name}
@@ -318,7 +320,7 @@ export default function Marketplace() {
                 }`}
               >
                 {Icon && <Icon className="w-4 h-4" />}
-                {tab.label}
+                {t(tab.id === "items" ? "Items" : tab.id ? tab.label : "All")}
               </button>
             );
           })}
@@ -340,7 +342,7 @@ export default function Marketplace() {
                 }`}
               >
                 <HiOutlineLightningBolt className="w-3.5 h-3.5" /> Instant
-                <span className="hidden sm:inline">Delivery</span>
+                <span className="hidden sm:inline">{t("Delivery")}</span>
               </button>
 
               <button
@@ -424,7 +426,7 @@ export default function Marketplace() {
                   }}
                   className="text-xs text-text-muted hover:text-red-400 underline transition-colors px-1"
                 >
-                  Clear filters
+                  {t("Clear filters")}
                 </button>
               )}
             </div>

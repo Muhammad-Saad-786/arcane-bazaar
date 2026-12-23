@@ -1,3 +1,10 @@
+import { useT } from "../../stores/useLanguageStore";
+import {
+  Crown as LCrown,
+  Sprout as LSprout,
+  TrendingUp as LTrendingUp,
+  Briefcase as LBriefcase,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { HiOutlineBadgeCheck } from "react-icons/hi";
@@ -7,17 +14,20 @@ import useSellerStore from "../../stores/useSellerStore";
 import GlassCard from "../../components/ui/GlassCard";
 import Spinner from "../../components/ui/Spinner";
 
-
 const sellerLevels = [
-  { name: "New Seller", min: 0, icon: "🌱", color: "text-green-400" },
-  { name: "Experienced", min: 10, icon: "📈", color: "text-blue-400" },
-  { name: "Professional", min: 50, icon: "💼", color: "text-purple-400" },
-  { name: "Elite", min: 200, icon: "👑", color: "text-arcane-gold" },
+  { name: "New Seller", min: 0, icon: LSprout, color: "text-green-400" },
+  { name: "Experienced", min: 10, icon: LTrendingUp, color: "text-blue-400" },
+  { name: "Professional", min: 50, icon: LBriefcase, color: "text-purple-400" },
+  { name: "Elite", min: 200, icon: LCrown, color: "text-arcane-gold" },
 ];
 
 export default function SellerProfile() {
+  const t = useT();
   const { profile } = useAuthStore();
-  const { stats } = useSellerStore();
+  const { stats, fetchStats } = useSellerStore();
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -38,14 +48,11 @@ export default function SellerProfile() {
   }, [profile?.id]);
 
   const sellerLevel =
-    sellerLevels.findLast((l) => (stats.completedOrders || 0) >= l.min) ||
-    sellerLevels[0];
+    sellerLevels.findLast((l) => (stats.completedOrders || 0) >= l.min) || sellerLevels[0];
   const completionRate =
     stats.completedOrders + stats.pendingOrders > 0
       ? Math.round(
-          (stats.completedOrders /
-            (stats.completedOrders + stats.pendingOrders)) *
-            100,
+          (stats.completedOrders / (stats.completedOrders + stats.pendingOrders)) * 100,
         )
       : 100;
 
@@ -63,7 +70,7 @@ export default function SellerProfile() {
       className="space-y-6 max-w-full mx-auto"
     >
       <h1 className="text-2xl font-display font-extrabold text-white">
-        Profile & Reviews
+        {t("Profile & Reviews")}
       </h1>
 
       {/* Profile Card */}
@@ -71,27 +78,22 @@ export default function SellerProfile() {
         <div className="flex flex-col sm:flex-row items-start gap-6">
           <div className="w-20 h-20 rounded-full bg-arcane-gold flex items-center justify-center text-3xl font-bold text-white overflow-hidden flex-shrink-0">
             {profile?.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt=""
-                className="w-full h-full object-cover"
-              />
+              <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
             ) : (
               profile?.username?.charAt(0).toUpperCase()
             )}
           </div>
           <div className="flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-xl font-bold text-white">
-                {profile?.username}
-              </h2>
+              <h2 className="text-xl font-bold text-white">{profile?.username}</h2>
               {profile?.verified_seller && (
                 <HiOutlineBadgeCheck className="w-6 h-6 text-blue-400" />
               )}
               <span
                 className={`px-3 py-1 rounded-full text-xs font-medium ${sellerLevel.color} bg-white/5`}
               >
-                {sellerLevel.icon} {sellerLevel.name}
+                <sellerLevel.icon aria-hidden="true" size={18} className="inline-block" />{" "}
+                {sellerLevel.name}
               </span>
             </div>
             <p className="text-text-muted text-sm mt-1">
@@ -111,10 +113,7 @@ export default function SellerProfile() {
                   value: `${profile?.trust_score || 100}%`,
                 },
               ].map((s) => (
-                <div
-                  key={s.label}
-                  className="text-center p-3 bg-[#1E1D24] rounded-xl"
-                >
+                <div key={s.label} className="text-center p-3 bg-[#1E1D24] rounded-xl">
                   <div className="text-lg font-bold text-white">{s.value}</div>
                   <div className="text-text-muted text-xs">{s.label}</div>
                 </div>
@@ -130,9 +129,7 @@ export default function SellerProfile() {
           Reviews ({reviews.length})
         </h2>
         {reviews.length === 0 ? (
-          <p className="text-text-muted text-sm text-center py-8">
-            No reviews yet
-          </p>
+          <p className="text-text-muted text-sm text-center py-8">No reviews yet</p>
         ) : (
           <div className="space-y-4">
             {reviews.map((review) => (
@@ -155,9 +152,7 @@ export default function SellerProfile() {
                       {"☆".repeat(5 - review.rating)}
                     </div>
                     {review.comment && (
-                      <p className="text-text-secondary text-sm mt-2">
-                        {review.comment}
-                      </p>
+                      <p className="text-text-secondary text-sm mt-2">{review.comment}</p>
                     )}
                     {review.listing && (
                       <p className="text-text-muted text-xs mt-2">

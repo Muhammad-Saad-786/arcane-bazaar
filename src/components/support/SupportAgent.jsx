@@ -1,7 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { HiOutlineX, HiOutlinePaperAirplane, HiOutlineShieldCheck, HiOutlineSearch } from "react-icons/hi";
+import {
+  HiOutlineX,
+  HiOutlinePaperAirplane,
+  HiOutlineShieldCheck,
+  HiOutlineSearch,
+} from "react-icons/hi";
 import useSupportAgentStore from "../../stores/useSupportAgentStore";
 
 const quickQuestions = [
@@ -10,23 +15,9 @@ const quickQuestions = [
   "How long does delivery take?",
 ];
 
-const helpArticles = [
-  {
-    title: "What is the process of order Dispute?",
-    href: "/help/article/dispute-resolution",
-  },
-  {
-    title: "Refund & Return Policy",
-    href: "/help/article/refund-return-policy",
-  },
-  {
-    title: "Payment Methods & Fees",
-    href: "/help/article/payment-methods-fees",
-  },
-  { title: "Seller Withdrawals", href: "/help/article/seller-withdrawals" },
-  { title: "Account Security Guide", href: "/help/article/account-security" },
-  { title: "Buyer Protection", href: "/help/article/tradeshield-protection" },
-];
+import { Headphones, MessageCircle } from "lucide-react";
+import { useT } from "../../stores/useLanguageStore";
+import { useHelp, searchHelp } from "../../lib/help";
 
 export default function SupportAgent() {
   const {
@@ -42,6 +33,8 @@ export default function SupportAgent() {
     saveChatHistory,
   } = useSupportAgentStore();
 
+  const t = useT();
+  const { articles: helpArticles, loading, error, load } = useHelp(isOpen);
   const [input, setInput] = useState("");
   const [articleSearch, setArticleSearch] = useState("");
   const messagesEndRef = useRef(null);
@@ -56,32 +49,25 @@ export default function SupportAgent() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const filteredArticles = helpArticles.filter((a) =>
-    a.title.toLowerCase().includes(articleSearch.toLowerCase()),
-  );
+  const filteredArticles = searchHelp(helpArticles, articleSearch, t);
 
   return (
     <>
       {/* Floating Button */}
       <motion.button
+        aria-label={t("Support")}
+        aria-expanded={isOpen}
         onClick={toggleChat}
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
-        className="fixed bottom-5 right-5 z-[999] w-10 h-10 flex items-center justify-center"
+        className="fixed bottom-5 end-5 z-[999] w-10 h-10 rounded-full bg-zinc-800 border border-white/20 shadow-lg text-amber-300 flex items-center justify-center"
       >
         {isOpen ? (
           <div className="w-10 h-10 rounded-full bg-arcane-elevated border border-arcane-border flex items-center justify-center shadow-2xl">
             <HiOutlineX className="w-6 h-6 text-white" />
           </div>
         ) : (
-          <img
-            src="/arcane-agent.png"
-            alt="Support"
-            className="w-16 h-16 object-contain"
-            onError={(e) => {
-              e.target.style.display = "none";
-            }}
-          />
+          <Headphones size={21} aria-hidden="true" />
         )}
       </motion.button>
 
@@ -103,29 +89,19 @@ export default function SupportAgent() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 20 }}
               className="fixed z-[999] flex flex-col bg-arcane-elevated border border-arcane-border overflow-hidden
-                bottom-24 right-5 w-[calc(100vw-40px)] max-w-[380px] h-[400px]
+                bottom-20 end-5 max-h-[calc(100dvh-6rem)] w-[calc(100vw-40px)] max-w-[380px] h-[400px]
                 sm:w-[400px] sm:h-[450px]
                 rounded-3xl shadow-2xl"
             >
               {/* Header - Brand */}
               <div className="bg-arcane-elevated border-b border-arcane-border p-4 flex items-center gap-3 flex-shrink-0">
                 <div className="w-10 h-10 flex items-center justify-center overflow-hidden">
-                  <img
-                    src="/arcane-agent.png"
-                    alt="Arcane Bazaar Agent"
-                    className="w-10 h-10 object-contain bot-icon-purple"
-                    onError={(e) => {
-                      e.target.style.display = "none";
-                    }}
-                  />
+                  <Headphones size={21} aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-white font-bold text-sm truncate">
-                    Arcane Bazaar
-                  </h3>
+                  <h3 className="text-white font-bold text-sm truncate">Arcane Bazaar</h3>
                   <p className="text-green-400 text-xs flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 bg-green-400 rounded-full" />{" "}
-                    Support Agent
+                    <span className="w-1.5 h-1.5 bg-green-400 rounded-full" /> Support Agent
                   </p>
                 </div>
                 <button
@@ -151,34 +127,50 @@ export default function SupportAgent() {
                           type="text"
                           value={articleSearch}
                           onChange={(e) => setArticleSearch(e.target.value)}
-                          placeholder="Search for help"
+                          placeholder={t("Search articles")}
                           className="w-full bg-white/5 border border-arcane-border rounded-xl py-2.5 pl-9 pr-3 text-sm text-white placeholder-text-muted outline-none focus:border-arcane-purple/50 transition-all"
                         />
                       </div>
                     </div>
 
                     {/* Articles (filtered) */}
-                    {articleSearch && (
-                      <div>
-                        <div className="space-y-1">
-                          {filteredArticles.length > 0 ? (
-                            filteredArticles.map((article) => (
-                              <Link
-                                key={article.title}
-                                to={article.href}
-                                onClick={toggleChat}
-                                className="block p-3 rounded-xl hover:bg-white/5 text-sm text-white/80 hover:text-white transition-all"
-                              >
-                                {article.title}
-                              </Link>
-                            ))
-                          ) : (
-                            <p className="text-text-muted text-sm text-center py-4">
-                              No articles found
-                            </p>
-                          )}
+                    <Link
+                      to="/help"
+                      onClick={toggleChat}
+                      className="block text-sm text-amber-300"
+                    >
+                      {t("All articles")}
+                    </Link>
+                    {error ? (
+                      <button onClick={load}>{t("Retry")}</button>
+                    ) : loading ? (
+                      <div
+                        role="status"
+                        className="animate-pulse bg-white/5 h-14 rounded-lg"
+                      />
+                    ) : (
+                      articleSearch && (
+                        <div>
+                          <div className="space-y-1">
+                            {filteredArticles.length > 0 ? (
+                              filteredArticles.map((article) => (
+                                <Link
+                                  key={article.title}
+                                  to={article.href}
+                                  onClick={toggleChat}
+                                  className="block p-3 rounded-xl hover:bg-white/5 text-sm text-white/80 hover:text-white transition-all"
+                                >
+                                  {article.title}
+                                </Link>
+                              ))
+                            ) : (
+                              <p className="text-text-muted text-sm text-center py-4">
+                                {t("No results")}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      )
                     )}
 
                     {/* Quick Start */}
@@ -189,7 +181,8 @@ export default function SupportAgent() {
                           className="w-full p-4 rounded-2xl bg-gradient-to-r from-arcane-purple/20 to-arcane-gold/10 border border-arcane-purple/20 hover:border-arcane-purple/40 transition-all text-left"
                         >
                           <p className="text-white font-medium text-sm">
-                            💬 Start a conversation
+                            <MessageCircle className="inline me-1" size={16} /> Start a
+                            conversation
                           </p>
                           <p className="text-text-muted text-xs mt-1">
                             Chat with our AI support agent
@@ -207,17 +200,11 @@ export default function SupportAgent() {
                             >
                               <div className="w-8 h-8 rounded-full flex items-center justify-center">
                                 <div className="flex justify-center mb-3">
-                                  <img
-                                    src="/arcane-agent.png"
-                                    alt=""
-                                    className="w-12 h-12 object-contain bot-icon-purple"
-                                  />
+                                  <Headphones size={21} aria-hidden="true" />
                                 </div>{" "}
                               </div>
                               <div>
-                                <p className="text-white text-sm">
-                                  Arcane Bazaar Bot
-                                </p>
+                                <p className="text-white text-sm">Arcane Bazaar Bot</p>
                                 <p className="text-text-muted text-xs">
                                   Tap to continue conversation
                                 </p>
@@ -256,15 +243,9 @@ export default function SupportAgent() {
                       {messages.length === 0 ? (
                         <div className="text-center py-12">
                           <div className="flex justify-center mb-3">
-                            <img
-                              src="/arcane-agent.png"
-                              alt=""
-                              className="w-12 h-12 object-contain bot-icon-purple"
-                            />
+                            <Headphones size={21} aria-hidden="true" />
                           </div>
-                          <p className="text-white font-medium text-sm">
-                            How can we help?
-                          </p>
+                          <p className="text-white font-medium text-sm">How can we help?</p>
                           <div className="flex flex-wrap gap-2 justify-center mt-4">
                             {quickQuestions.map((q) => (
                               <button
@@ -296,8 +277,8 @@ export default function SupportAgent() {
                               {msg.needsHuman && (
                                 <div className="mt-2 p-2 bg-amber-500/10 border border-amber-500/20 rounded-lg">
                                   <p className="text-xs text-amber-400 flex items-center gap-1">
-                                    <HiOutlineShieldCheck className="w-3 h-3" />{" "}
-                                    Escalated to human support
+                                    <HiOutlineShieldCheck className="w-3 h-3" /> Escalated
+                                    to human support
                                   </p>
                                 </div>
                               )}

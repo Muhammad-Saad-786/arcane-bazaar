@@ -20,9 +20,9 @@ export default function LanguageSelector() {
   }, []);
 
   return (
-    <div ref={dropdownRef} className="relative">
+    <div onKeyDown={e=>{if(e.key==="Escape")setIsOpen(false)}} ref={dropdownRef} className="relative">
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        aria-label={"Language · "+current.name} aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-arcane-surface border border-arcane-border hover:border-arcane-purple/30 transition-all text-sm"
       >
         <HiOutlineGlobe className="w-4 h-4 text-text-muted" />
@@ -38,12 +38,12 @@ export default function LanguageSelector() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 top-full mt-2 w-48 bg-arcane-elevated border border-arcane-border rounded-2xl shadow-2xl z-50 overflow-hidden"
+            className="absolute end-0 top-full mt-2 w-48 bg-arcane-elevated border border-arcane-border rounded-2xl shadow-2xl z-50 overflow-hidden"
           >
             <div className="p-2">
               {languages.map((lang) => (
                 <button
-                  key={lang.code}
+                  key={lang.code} lang={lang.code} aria-pressed={currentLang===lang.code}
                   onClick={() => {
                     setLanguage(lang.code);
                     setIsOpen(false);
@@ -52,8 +52,8 @@ export default function LanguageSelector() {
                     currentLang === lang.code ? "bg-arcane-purple/20" : ""
                   }`}
                 >
-                  <span className="text-lg">{lang.flag}</span>
-                  <span className="flex-1 text-left">{lang.name}</span>
+                  <span className="text-xs uppercase text-zinc-400 w-6">{lang.code}</span>
+                  <span className="flex-1 text-start">{lang.name}</span>
                   {currentLang === lang.code && (
                     <HiOutlineCheck className="w-4 h-4 text-arcane-purple" />
                   )}

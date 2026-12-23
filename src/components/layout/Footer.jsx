@@ -1,3 +1,4 @@
+import { useT } from "../../stores/useLanguageStore";
 import { Link } from "react-router-dom";
 import { FiGithub, FiYoutube, FiInstagram, FiTwitter } from "react-icons/fi";
 import { SiDiscord, SiTiktok } from "react-icons/si";
@@ -82,11 +83,10 @@ const socialLinks = [
   },
 ];
 
-
 export default function Footer() {
+  const t = useT();
   return (
     <footer className="bg-arcane-surface border-t border-arcane-border mt-auto">
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-8">
           {/* Brand */}
@@ -144,7 +144,7 @@ export default function Footer() {
           {Object.values(footerLinks).map((section) => (
             <div key={section.title}>
               <h3 className="text-sm font-semibold text-white uppercase tracking-wider mb-4">
-                {section.title}
+                {t(section.title)}
               </h3>
               <ul className="space-y-2.5">
                 {section.links.map((link) => (
@@ -153,7 +153,18 @@ export default function Footer() {
                       to={link.href}
                       className="text-sm text-text-muted hover:text-arcane-gold-light transition-colors"
                     >
-                      {link.label}
+                      {t(
+                        {
+                          "Browse All": "View all",
+                          "Game Accounts": "Accounts",
+                          "Top Up": "Top-ups",
+                          "Help Center": "Help center",
+                          "Become a Seller": "Start selling",
+                          "Seller dashboard": "Dashboard",
+                          "Trust and safety": "Safety center",
+                          "Order help": "Order support",
+                        }[link.label] || link.label,
+                      )}
                     </Link>
                   </li>
                 ))}
@@ -165,10 +176,15 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="mt-12 pt-6 border-t border-arcane-border flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-text-muted text-center sm:text-left">
-            © {new Date().getFullYear()} Arcane Bazaar. All rights reserved. Not
-            affiliated with any game publisher.
+            © {new Date().getFullYear()} Arcane Bazaar. All rights reserved. Not affiliated
+            with any game publisher.
           </p>
-          <Link to="/help/article/refund-return-policy" className="text-xs text-text-muted hover:text-white">Refunds and returns</Link>
+          <Link
+            to="/help/article/refund-return-policy"
+            className="text-xs text-text-muted hover:text-white"
+          >
+            Refunds and returns
+          </Link>
         </div>
       </div>
     </footer>

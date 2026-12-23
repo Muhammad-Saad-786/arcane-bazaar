@@ -1,3 +1,5 @@
+import { useT } from "../../stores/useLanguageStore";
+import { Package, Gamepad2, RefreshCw } from "lucide-react";
 import DisputePanel from "../../components/safety/DisputePanel";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -11,7 +13,6 @@ import {
   HiOutlinePhotograph,
   HiOutlineLockClosed,
   HiOutlineCalendar,
-  HiOutlineShieldCheck,
 } from "react-icons/hi";
 import { watchRows } from "../../lib/realtime";
 import { supabase } from "../../lib/supabase";
@@ -22,7 +23,6 @@ import useAuthStore from "../../stores/useAuthStore";
 import Button from "../../components/ui/Button";
 import SEO from "../../components/ui/SEO";
 import toast from "react-hot-toast";
-import emptyOrdersImage from "/public/icons/pages/empty-orders.png";
 
 const statusConfig = {
   pending: {
@@ -58,7 +58,7 @@ const statusConfig = {
 };
 
 const filterTabs = [
-  { key: "all", label: "All Orders" },
+  { key: "all", label: "All" },
   { key: "pending", label: "Pending Action" },
   { key: "accepted", label: "To Deliver" },
   { key: "delivered", label: "Delivered" },
@@ -73,7 +73,7 @@ const SellerOrderSkeleton = () => (
     {[1, 2, 3].map((i) => (
       <div
         key={i}
-        className="p-5 bg-[#18171E] border border-[#2A2932] rounded-2xl animate-pulse space-y-4"
+        className="p-5 bg-[#18171E] border border-[#2A2932] rounded-2xl animate-pulse space-y-3"
       >
         <div className="flex items-center justify-between pb-3 border-b border-[#2A2932]">
           <div className="flex items-center gap-3">
@@ -95,8 +95,10 @@ const SellerOrderSkeleton = () => (
 );
 
 export default function SellerOrders() {
+  const t = useT();
   const {
-    orders, orderError,
+    orders,
+    orderError,
     fetchOrders,
     acceptOrder,
     deliverOrderWithProof,
@@ -107,7 +109,9 @@ export default function SellerOrders() {
 
   const { user } = useAuthStore();
   const [params, setParams] = useSearchParams();
-  const filter = filterTabs.some(tab => tab.key === params.get("filter")) ? params.get("filter") : "all";
+  const filter = filterTabs.some((tab) => tab.key === params.get("filter"))
+    ? params.get("filter")
+    : "all";
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(Date.now);
 
@@ -132,19 +136,28 @@ export default function SellerOrders() {
   useEffect(() => {
     fetchOrders().then(() => setLoading(false));
     const timer = setInterval(() => setNow(Date.now()), 60000);
-    const stop = watchRows(supabase, "orders", "seller_id", user.id, fetchOrders, fetchOrders);
+    const stop = watchRows(
+      supabase,
+      "orders",
+      "seller_id",
+      user.id,
+      fetchOrders,
+      fetchOrders,
+    );
     return () => {
       clearInterval(timer);
       stop();
     };
   }, [fetchOrders, user.id]);
 
-  useEffect(() => () => {
-    if (proofPreview) URL.revokeObjectURL(proofPreview);
-  }, [proofPreview]);
+  useEffect(
+    () => () => {
+      if (proofPreview) URL.revokeObjectURL(proofPreview);
+    },
+    [proofPreview],
+  );
 
-  const filtered =
-    filter === "all" ? orders : orders.filter((o) => o.status === filter);
+  const filtered = filter === "all" ? orders : orders.filter((o) => o.status === filter);
 
   // Time Formatter with Local Time & Relative Time
   const formatOrderTime = (timestamp) => {
@@ -182,8 +195,20 @@ export default function SellerOrders() {
     };
     room.current = refresh;
     refresh();
-    const stop = watchRows(supabase, "messages", "order_id", chatOrder.id, refresh, refresh, ["INSERT"]);
-    return () => { room.current = null; ++latest; stop(); };
+    const stop = watchRows(
+      supabase,
+      "messages",
+      "order_id",
+      chatOrder.id,
+      refresh,
+      refresh,
+      ["INSERT"],
+    );
+    return () => {
+      room.current = null;
+      ++latest;
+      stop();
+    };
   }, [chatOrder, fetchOrderMessages]);
 
   const openChat = (order) => {
@@ -199,7 +224,7 @@ export default function SellerOrders() {
     const msg = await sendOrderMessage(chatOrder.id, newMessage);
     if (msg && refresh && room.current === refresh) {
       refresh();
-      setNewMessage((value) => value === newMessage ? "" : value);
+      setNewMessage((value) => (value === newMessage ? "" : value));
     }
     setSendingMsg(false);
   };
@@ -230,11 +255,7 @@ export default function SellerOrders() {
       return;
     }
     setDelivering(true);
-    const result = await deliverOrderWithProof(
-      deliveryOrder.id,
-      proofFile,
-      deliveryNote,
-    );
+    const result = await deliverOrderWithProof(deliveryOrder.id, proofFile, deliveryNote);
     setDelivering(false);
     if (result.success) setDeliveryOrder(null);
   };
@@ -253,25 +274,13 @@ export default function SellerOrders() {
   return (
     <>
       <SEO title="Seller Orders Management | Arcane Bazaar" />
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="space-y-6"
-      >
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#2A2932]">
           <div>
             <h1 className="text-2xl font-display font-extrabold text-white">
-              Seller Orders Management
+              {t("Orders")}
             </h1>
-            <p className="text-text-muted text-xs sm:text-sm mt-1 flex items-center gap-2">
-              <span>{orders.length} Total Orders</span>
-              <span>•</span>
-              <span className="text-emerald-400 flex items-center gap-1 font-medium">
-                <HiOutlineShieldCheck className="w-4 h-4" /> TradeShield™ Escrow
-                Protected
-              </span>
-            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -282,7 +291,7 @@ export default function SellerOrders() {
               }}
               className="px-3 py-1.5 bg-[#18171E] hover:bg-[#1E1D24] text-text-muted hover:text-white border border-[#2A2932] rounded-xl text-xs font-semibold transition-all"
             >
-              🔄 Refresh Orders
+              <RefreshCw size={14} className="inline me-1" /> {t("Refresh")}
             </button>
           </div>
         </div>
@@ -299,14 +308,15 @@ export default function SellerOrders() {
             return (
               <button
                 key={tab.key}
-                aria-pressed={isSelected} onClick={() => setParams(tab.key === "all" ? {} : { filter: tab.key })}
+                aria-pressed={isSelected}
+                onClick={() => setParams(tab.key === "all" ? {} : { filter: tab.key })}
                 className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                   isSelected
-                    ? "bg-arcane-gold text-[#141319] shadow-md shadow-arcane-gold/20 font-bold"
-                    : "bg-[#18171E] text-white cursor-pointer border border-[#2A2932]"
+                    ? "text-amber-300 border-b-2 border-amber-300 rounded-none"
+                    : "text-zinc-400 hover:text-white"
                 }`}
               >
-                {tab.label} ({count})
+                {t(tab.label)} <span className="ms-1 text-xs opacity-70">{count}</span>
               </button>
             );
           })}
@@ -316,34 +326,27 @@ export default function SellerOrders() {
         {loading ? (
           <SellerOrderSkeleton />
         ) : orderError ? (
-          <p role="alert">Orders couldn't load. <button className="text-amber-300 underline" onClick={fetchOrders}>Retry</button></p>
+          <p role="alert">
+            Orders couldn't load.{" "}
+            <button className="text-amber-300 underline" onClick={fetchOrders}>
+              Retry
+            </button>
+          </p>
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 px-4 bg-[#18171E] border border-[#2A2932] rounded-2xl text-center">
-            <div className="w-28 h-28 mb-4">
-              <img
-                src={emptyOrdersImage}
-                alt="No orders"
-                className="w-full h-full object-contain opacity-75"
-              />
-            </div>
-            <h2 className="text-lg font-bold text-white">
-              No orders matching this filter
-            </h2>
-            <p className="text-text-muted text-xs mt-1">
-              New customer purchases will appear here in real-time.
-            </p>
+          <div className="flex flex-col items-center justify-center py-12 px-4 bg-[#18171E] border border-[#2A2932] rounded-2xl text-center">
+            <Package size={28} className="text-zinc-400 mb-4" strokeWidth={1.5} />
+            <h2 className="text-lg font-bold text-white">{t("No orders yet")}</h2>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {filtered.map((order) => {
-              const statusInfo =
-                statusConfig[order.status] || statusConfig.pending;
+              const statusInfo = statusConfig[order.status] || statusConfig.pending;
               const { timeAgo, fullDate } = formatOrderTime(order.created_at);
 
               return (
                 <div
                   key={order.id}
-                  className="bg-[#18171E] border border-[#2A2932] hover:border-[#2A2932]/90 rounded-2xl p-5 shadow-xl transition-all space-y-4"
+                  className="bg-[#18171E] border border-[#2A2932] hover:border-[#2A2932]/90 rounded-2xl p-5 shadow-xl transition-all space-y-3"
                 >
                   {/* Top Bar: Order ID, Status, Escrow State & Timestamp */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#2A2932]/70">
@@ -374,9 +377,7 @@ export default function SellerOrders() {
                     <div className="flex items-center gap-1.5 text-xs text-text-muted">
                       <HiOutlineCalendar className="w-4 h-4 text-gray-400" />
                       <span>{fullDate}</span>
-                      <span className="text-gray-500 font-mono">
-                        ({timeAgo})
-                      </span>
+                      <span className="text-gray-500 font-mono">({timeAgo})</span>
                     </div>
                   </div>
 
@@ -394,7 +395,7 @@ export default function SellerOrders() {
                             className="w-8 h-8 object-contain"
                           />
                         ) : (
-                          <span className="text-xl">🎮</span>
+                          <Gamepad2 size={19} />
                         )}
                       </div>
 
@@ -407,7 +408,7 @@ export default function SellerOrders() {
                         </h3>
                         {order.package_details && (
                           <span className="inline-block mt-0.5 px-2 py-0.5 rounded bg-[#141319] border border-[#2A2932] text-[11px] text-emerald-400 font-semibold">
-                            💎 {order.package_details}
+                            {order.package_details}
                           </span>
                         )}
                       </div>
@@ -424,8 +425,7 @@ export default function SellerOrders() {
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            order.buyer?.username?.charAt(0).toUpperCase() ||
-                            "B"
+                            order.buyer?.username?.charAt(0).toUpperCase() || "B"
                           )}
                           <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-500 ring-1 ring-[#141319]" />
                         </div>
@@ -458,7 +458,7 @@ export default function SellerOrders() {
                             size="sm"
                             className="font-bold flex items-center gap-1.5 shadow-md shadow-arcane-gold/10"
                           >
-                            <HiOutlineCheck className="w-4 h-4" /> Accept Order
+                            <HiOutlineCheck className="w-4 h-4" /> {t("Accept order")}
                           </Button>
                           <Button
                             onClick={() => setRejectOrderId(order.id)}
@@ -478,21 +478,19 @@ export default function SellerOrders() {
                           size="sm"
                           className="font-bold flex items-center gap-1.5 shadow-md shadow-arcane-gold/20"
                         >
-                          <HiOutlineTruck className="w-4 h-4" /> Deliver Order
-                          with Proof
+                          <HiOutlineTruck className="w-4 h-4" /> Deliver Order with Proof
                         </Button>
                       )}
 
                       {order.status === "delivered" && (
                         <span className="text-xs text-purple-400 bg-purple-500/10 border border-purple-500/20 px-3 py-1.5 rounded-xl font-medium">
-                          ⏳ Waiting for buyer inspection & release
+                          Awaiting confirmation
                         </span>
                       )}
 
                       {order.status === "completed" && (
                         <span className="text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1">
-                          <HiOutlineCheck className="w-4 h-4" /> Payout Cleared
-                          to Wallet
+                          <HiOutlineCheck className="w-4 h-4" /> Payout Cleared to Wallet
                         </span>
                       )}
 
@@ -503,7 +501,7 @@ export default function SellerOrders() {
                         className="text-xs border border-[#2A2932] flex items-center gap-1 hover:border-arcane-gold/40"
                       >
                         <HiOutlineChat className="w-4 h-4 text-arcane-gold" />{" "}
-                        Order Chat
+                        {t("Trade chat")}
                       </Button>
                     </div>
 
@@ -540,8 +538,7 @@ export default function SellerOrders() {
                           className="w-full h-full object-cover rounded-full"
                         />
                       ) : (
-                        chatOrder.buyer?.username?.charAt(0).toUpperCase() ||
-                        "B"
+                        chatOrder.buyer?.username?.charAt(0).toUpperCase() || "B"
                       )}
                     </div>
                     <div>
@@ -564,8 +561,8 @@ export default function SellerOrders() {
                 <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[250px]">
                   {messages.length === 0 ? (
                     <div className="py-12 text-center text-text-muted text-xs">
-                      No messages in this trade room yet. Send credentials or
-                      delivery instructions.
+                      No messages in this trade room yet. Send credentials or delivery
+                      instructions.
                     </div>
                   ) : (
                     messages.map((msg) => {
@@ -632,12 +629,12 @@ export default function SellerOrders() {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-[#18171E] border border-[#2A2932] rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4"
+                className="bg-[#18171E] border border-[#2A2932] rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-3"
               >
                 <div className="flex items-center justify-between pb-3 border-b border-[#2A2932]">
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <HiOutlineTruck className="w-5 h-5 text-arcane-gold" />{" "}
-                    Confirm Order Delivery
+                    <HiOutlineTruck className="w-5 h-5 text-arcane-gold" /> Confirm Order
+                    Delivery
                   </h3>
                   <button
                     onClick={() => setDeliveryOrder(null)}
@@ -648,9 +645,7 @@ export default function SellerOrders() {
                 </div>
 
                 <div className="p-3 rounded-xl bg-[#141319] border border-[#2A2932] text-xs">
-                  <span className="text-text-muted block text-[10px]">
-                    Delivering To
-                  </span>
+                  <span className="text-text-muted block text-[10px]">Delivering To</span>
                   <span className="font-bold text-white">
                     {deliveryOrder.buyer?.username}
                   </span>
@@ -661,8 +656,7 @@ export default function SellerOrders() {
 
                 <div>
                   <label className="block text-xs font-semibold text-text-secondary mb-1.5">
-                    Delivery Proof Screenshot{" "}
-                    <span className="text-red-400">*</span>
+                    Delivery Proof Screenshot <span className="text-red-400">*</span>
                   </label>
                   <input
                     type="file"
@@ -716,9 +710,7 @@ export default function SellerOrders() {
                     className="flex-1 font-bold"
                     disabled={delivering || !proofFile}
                   >
-                    {delivering
-                      ? "Uploading & Delivering..."
-                      : "Submit Delivery"}
+                    {delivering ? "Uploading & Delivering..." : "Submit Delivery"}
                   </Button>
                   <Button
                     onClick={() => setDeliveryOrder(null)}
@@ -742,12 +734,11 @@ export default function SellerOrders() {
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-[#18171E] border border-[#2A2932] rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4"
+                className="bg-[#18171E] border border-[#2A2932] rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-3"
               >
                 <div className="flex items-center justify-between pb-3 border-b border-[#2A2932]">
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    <HiOutlineX className="w-5 h-5 text-red-400" /> Reject /
-                    Cancel Order
+                    <HiOutlineX className="w-5 h-5 text-red-400" /> Reject / Cancel Order
                   </h3>
                   <button
                     onClick={() => setRejectOrderId(null)}
@@ -758,14 +749,13 @@ export default function SellerOrders() {
                 </div>
 
                 <p className="text-xs text-text-muted">
-                  Cancelling will immediately refund the full amount from
-                  TradeShield escrow back to the buyer's wallet.
+                  Cancelling will immediately refund the full amount from TradeShield escrow
+                  back to the buyer's wallet.
                 </p>
 
                 <div>
                   <label className="block text-xs font-semibold text-text-secondary mb-1.5">
-                    Reason for Cancellation{" "}
-                    <span className="text-red-400">*</span>
+                    Reason for Cancellation <span className="text-red-400">*</span>
                   </label>
                   <textarea
                     value={rejectReason}

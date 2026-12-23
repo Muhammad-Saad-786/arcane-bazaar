@@ -225,7 +225,6 @@ const useMessageStore = create((set, get) => ({
           // Increment unread and display toast banner
           set((state) => ({ unreadCount: state.unreadCount + 1 }));
           toast("You have a new message!", {
-            icon: "💬",
             style: {
               background: "#1E1D24",
               color: "#fff",

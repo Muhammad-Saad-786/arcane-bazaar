@@ -34,7 +34,7 @@ const useNavbarStore = create((set, get) => ({
         .eq("status", "active")
         .eq("approval_status", "approved")
         .order("views", { ascending: false })
-        .limit(8),
+        .limit(12),
     ]);
 
     set({

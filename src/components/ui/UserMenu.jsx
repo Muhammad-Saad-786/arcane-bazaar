@@ -18,7 +18,9 @@ import useAuthStore from "../../stores/useAuthStore";
 import useWalletStore from "../../stores/useWalletStore";
 import LoyaltyBadge from "./LoyaltyBadge";
 
+import { useT } from "../../stores/useLanguageStore";
 export default function UserMenu() {
+  const t = useT();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
   const { user, profile, signOut } = useAuthStore();
@@ -147,7 +149,7 @@ export default function UserMenu() {
                   onClick={() => setIsOpen(false)}
                   className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-white hover:bg-arcane-surface transition-all"
                 >
-                  <HiOutlineShoppingBag className="w-5 h-5" /> Orders
+                  <HiOutlineShoppingBag className="w-5 h-5" /> {t("Orders")}
                 </Link>
 
                 <Link
@@ -155,7 +157,7 @@ export default function UserMenu() {
                   onClick={() => setIsOpen(false)}
                   className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-white hover:bg-arcane-surface transition-all"
                 >
-                  <HiOutlineCurrencyDollar className="w-5 h-5" /> Offers
+                  <HiOutlineCurrencyDollar className="w-5 h-5" /> {t("Offers")}
                 </Link>
 
                 <Link
@@ -163,7 +165,7 @@ export default function UserMenu() {
                   onClick={() => setIsOpen(false)}
                   className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-white hover:bg-arcane-surface transition-all"
                 >
-                  <HiOutlineTrendingUp className="w-5 h-5" /> Boosting
+                  <HiOutlineTrendingUp className="w-5 h-5" /> {t("Boosting")}
                 </Link>
 
                 <Link
@@ -171,7 +173,7 @@ export default function UserMenu() {
                   onClick={() => setIsOpen(false)}
                   className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-white hover:bg-arcane-surface transition-all"
                 >
-                  <HiOutlineStar className="w-5 h-5" /> Loyalty
+                  <HiOutlineStar className="w-5 h-5" /> {t("Loyalty")}
                 </Link>
 
                 <Link
@@ -179,7 +181,7 @@ export default function UserMenu() {
                   onClick={() => setIsOpen(false)}
                   className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-white hover:bg-arcane-surface transition-all"
                 >
-                  <HiOutlineCreditCard className="w-5 h-5" /> Wallet
+                  <HiOutlineCreditCard className="w-5 h-5" /> {t("Wallet")}
                 </Link>
 
                 {/* Dynamic Verified Seller Link */}
@@ -189,7 +191,7 @@ export default function UserMenu() {
                     onClick={() => setIsOpen(false)}
                     className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-arcane-gold hover:bg-arcane-gold/10 transition-all font-semibold"
                   >
-                    <HiOutlineViewGrid className="w-5 h-5" /> Seller Dashboard
+                    <HiOutlineViewGrid className="w-5 h-5" /> {t("Dashboard")}
                   </Link>
                 ) : (
                   <Link
@@ -197,7 +199,7 @@ export default function UserMenu() {
                     onClick={() => setIsOpen(false)}
                     className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-arcane-gold hover:bg-arcane-gold/10 transition-all font-medium"
                   >
-                    <HiOutlineBadgeCheck className="w-5 h-5" /> Become a Seller
+                    <HiOutlineBadgeCheck className="w-5 h-5" /> {t("Start selling")}
                   </Link>
                 )}
               </div>
@@ -209,7 +211,7 @@ export default function UserMenu() {
                   onClick={() => setIsOpen(false)}
                   className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-white hover:bg-arcane-surface transition-all"
                 >
-                  <HiOutlineMail className="w-5 h-5" /> Messages
+                  <HiOutlineMail className="w-5 h-5" /> {t("Messages")}
                 </Link>
 
                 <Link
@@ -217,7 +219,7 @@ export default function UserMenu() {
                   onClick={() => setIsOpen(false)}
                   className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-white hover:bg-arcane-surface transition-all"
                 >
-                  <HiOutlineBell className="w-5 h-5" /> Notifications
+                  <HiOutlineBell className="w-5 h-5" /> {t("Notifications")}
                 </Link>
 
                 <Link
@@ -225,7 +227,7 @@ export default function UserMenu() {
                   onClick={() => setIsOpen(false)}
                   className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-white hover:bg-arcane-surface transition-all"
                 >
-                  <HiOutlineCog className="w-5 h-5" /> Account Settings
+                  <HiOutlineCog className="w-5 h-5" /> {t("Settings")}
                 </Link>
               </div>
 
@@ -235,7 +237,7 @@ export default function UserMenu() {
                   onClick={handleSignOut}
                   className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm text-red-400 hover:bg-red-500/10 transition-all"
                 >
-                  <HiOutlineLogout className="w-5 h-5" /> Log out
+                  <HiOutlineLogout className="w-5 h-5" /> {t("Log out")}
                 </button>
               </div>
             </motion.div>

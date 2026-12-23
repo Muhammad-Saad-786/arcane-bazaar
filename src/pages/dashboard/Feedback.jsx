@@ -1,3 +1,10 @@
+import { useT } from "../../stores/useLanguageStore";
+import {
+  Package as LPackage,
+  ThumbsUp as LThumbsUp,
+  ThumbsDown as LThumbsDown,
+  Star as LStar,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
@@ -10,6 +17,7 @@ import emptyFeedbackImage from "/public/icons/pages/empty-orders.png";
 const ITEMS_PER_PAGE = 10;
 
 export default function Feedback() {
+  const t = useT();
   const { user } = useAuthStore();
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -82,12 +90,8 @@ export default function Feedback() {
       <SEO title="Feedback & Reviews" />
 
       <div>
-        <h1 className="text-2xl font-display font-extrabold text-white">
-          Feedback
-        </h1>
-        <p className="text-text-muted text-sm mt-1">
-          Reviews from your completed orders
-        </p>
+        <h1 className="text-2xl font-display font-extrabold text-white">{t("Feedback")}</h1>
+        <p className="text-text-muted text-sm mt-1">Reviews from your completed orders</p>
       </div>
 
       {/* Stats Cards */}
@@ -96,33 +100,33 @@ export default function Feedback() {
           {
             label: "Completed Orders",
             value: stats.total,
-            icon: "📦",
+            icon: LPackage,
             color: "text-blue-400",
           },
           {
             label: "Positive Feedback",
             value: stats.positive,
-            icon: "👍",
+            icon: LThumbsUp,
             color: "text-green-400",
           },
           {
             label: "Negative Feedback",
             value: stats.negative,
-            icon: "👎",
+            icon: LThumbsDown,
             color: "text-red-400",
           },
           {
             label: "Feedback Score",
             value: `${stats.score}%`,
-            icon: "⭐",
+            icon: LStar,
             color: "text-arcane-gold",
           },
         ].map((stat) => (
           <GlassCard key={stat.label} className="p-4 text-center">
-            <div className="text-2xl mb-1">{stat.icon}</div>
-            <div className={`text-xl font-extrabold ${stat.color}`}>
-              {stat.value}
+            <div className="text-zinc-400 mb-1">
+              <stat.icon aria-hidden="true" size={18} className="inline-block" />
             </div>
+            <div className={`text-xl font-extrabold ${stat.color}`}>{stat.value}</div>
             <div className="text-white text-xs mt-1">{stat.label}</div>
           </GlassCard>
         ))}
@@ -166,9 +170,7 @@ export default function Feedback() {
               className="w-full h-full object-contain"
             />
           </div>
-          <h3 className="text-lg font-semibold text-white text-center">
-            No reviews yet
-          </h3>
+          <h3 className="text-lg font-semibold text-white text-center">No reviews yet</h3>
           <p className="text-text-muted text-sm mt-1 text-center max-w-md">
             {activeTab === "all"
               ? "Reviews from buyers will appear here after completed orders"
@@ -213,17 +215,16 @@ export default function Feedback() {
                         </div>
                       </div>
                       <span className="text-xs text-text-muted flex-shrink-0">
-                        {new Date(review.created_at).toLocaleDateString(
-                          "en-US",
-                          { month: "short", day: "numeric", year: "numeric" },
-                        )}
+                        {new Date(review.created_at).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}
                       </span>
                     </div>
 
                     {review.comment && (
-                      <p className="text-text-secondary text-sm mt-2">
-                        {review.comment}
-                      </p>
+                      <p className="text-text-secondary text-sm mt-2">{review.comment}</p>
                     )}
 
                     {review.listing?.title && (
@@ -247,25 +248,21 @@ export default function Feedback() {
               >
                 Previous
               </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
-                  <button
-                    key={page}
-                    onClick={() => setCurrentPage(page)}
-                    className={`w-10 h-10 rounded-xl text-sm font-medium transition-all ${
-                      currentPage === page
-                        ? "bg-arcane-purple text-white"
-                        : "text-text-muted hover:bg-arcane-surface hover:text-white"
-                    }`}
-                  >
-                    {page}
-                  </button>
-                ),
-              )}
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <button
+                  key={page}
+                  onClick={() => setCurrentPage(page)}
+                  className={`w-10 h-10 rounded-xl text-sm font-medium transition-all ${
+                    currentPage === page
+                      ? "bg-arcane-purple text-white"
+                      : "text-text-muted hover:bg-arcane-surface hover:text-white"
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
               <button
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
-                }
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
                 className="px-3 py-2 rounded-xl text-sm text-text-muted hover:text-white hover:bg-arcane-surface disabled:opacity-30 transition-all"
               >
