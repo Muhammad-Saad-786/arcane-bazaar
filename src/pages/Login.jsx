@@ -69,7 +69,7 @@ export default function Login() {
     <>
       <SEO
         title="Sign In"
-        description="Sign in to your Arcane Bazaar account to buy and sell gaming goods."
+        description="Sign in to your Zaza Store account to buy and sell gaming goods."
       />
       <div className="min-h-screen flex items-center justify-center px-4 py-20">
         <motion.div
@@ -89,7 +89,7 @@ export default function Login() {
                 Welcome Back
               </h1>
               <p className="text-text-muted text-sm mt-2">
-                Sign in to your Arcane Bazaar account
+                Sign in to your Zaza Store account
               </p>
             </div>
 

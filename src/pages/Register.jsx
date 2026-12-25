@@ -123,7 +123,7 @@ export default function Register() {
     <>
       <SEO
         title="Create Account"
-        description="Join Arcane Bazaar - the global gaming marketplace. Start buying and selling today."
+        description="Join Zaza Store - the global gaming marketplace. Start buying and selling today."
       />
       <div className="min-h-screen flex items-center justify-center px-4 py-20">
         <motion.div

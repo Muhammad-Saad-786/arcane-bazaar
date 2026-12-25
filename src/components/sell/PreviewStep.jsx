@@ -38,8 +38,7 @@ export default function PreviewStep() {
       <div>
         <h2 className="text-xl font-bold text-white">Preview Listing</h2>
         <p className="text-text-muted text-sm">
-          This is how your listing will appear to prospective buyers on Arcane
-          Bazaar
+          This is how your listing will appear to prospective buyers on Zaza Store
         </p>
       </div>
 
@@ -306,7 +305,7 @@ export default function PreviewStep() {
         <div className="mt-4 pt-3 border-t border-[#2A2932]/50 flex items-center gap-2 text-xs text-text-muted">
           <HiOutlineShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>
-            Covered by Arcane Bazaar Buyer Protection &amp; Escrow Guarantee
+            Covered by Zaza Store Buyer Protection &amp; Escrow Guarantee
           </span>
         </div>
       </GlassCard>

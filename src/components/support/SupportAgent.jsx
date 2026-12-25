@@ -99,7 +99,7 @@ export default function SupportAgent() {
                   <Headphones size={21} aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-white font-bold text-sm truncate">Arcane Bazaar</h3>
+                  <h3 className="text-white font-bold text-sm truncate">Zaza Store</h3>
                   <p className="text-green-400 text-xs flex items-center gap-1">
                     <span className="w-1.5 h-1.5 bg-green-400 rounded-full" /> Support Agent
                   </p>
@@ -204,7 +204,7 @@ export default function SupportAgent() {
                                 </div>{" "}
                               </div>
                               <div>
-                                <p className="text-white text-sm">Arcane Bazaar Bot</p>
+                                <p className="text-white text-sm">Zaza Store Bot</p>
                                 <p className="text-text-muted text-xs">
                                   Tap to continue conversation
                                 </p>

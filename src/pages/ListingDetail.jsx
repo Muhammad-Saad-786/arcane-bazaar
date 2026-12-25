@@ -214,7 +214,7 @@ export default function ListingDetail() {
   return (
     <div className="min-h-screen bg-[#121118] text-white pt-6 pb-20">
       <SEO
-        title={`${listing.title} | Arcane Bazaar`}
+        title={`${listing.title} | Zaza Store`}
         description={listing.description?.substring(0, 160)}
       />
 

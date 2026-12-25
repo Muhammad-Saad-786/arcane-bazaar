@@ -114,7 +114,7 @@ export default function HelpCenter({ embedded = false }) {
   const title = article?.title || (active ? t(topics[active] || active) : t("Help center"));
   return (
     <div className={embedded ? "" : "min-h-screen bg-[#111116]"}>
-      <SEO title={title + " | Arcane Bazaar"} />
+      <SEO title={title + " | Zaza Store"} />
       {!embedded && (
         <header className="border-b border-white/10">
           <div className="max-w-6xl mx-auto px-5 h-16 flex items-center gap-5">
@@ -284,7 +284,7 @@ export default function HelpCenter({ embedded = false }) {
               </>
             )}
             <a
-              href="mailto:support@arcanebazaar.com"
+              href="mailto:support@zazastore.games"
               className="inline-flex items-center gap-2 text-sm mt-7 text-amber-300"
             >
               <Mail size={16} />

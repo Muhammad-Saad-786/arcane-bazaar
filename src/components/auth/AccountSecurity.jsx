@@ -22,8 +22,8 @@ function Authenticator() {
     try {
       const { data, error } = await supabase.auth.mfa.enroll({
         factorType: "totp",
-        issuer: "Arcane Bazaar",
-        friendlyName: "Arcane Bazaar " + crypto.randomUUID().slice(0, 6),
+        issuer: "Zaza Store",
+        friendlyName: "Zaza Store " + crypto.randomUUID().slice(0, 6),
       });
       if (error || !data?.totp?.qr_code) throw error;
       setSetup({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });

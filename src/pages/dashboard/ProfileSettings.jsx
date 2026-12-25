@@ -190,7 +190,7 @@ export default function ProfileSettings() {
                   <p className="text-sm text-text-secondary">Username</p>
                   <p className="text-white font-medium mt-1">{profile?.username}</p>
                   <p className="text-xs text-text-muted mt-1">
-                    Name that is visible to other Arcane Bazaar users.
+                    Name that is visible to other Zaza Store users.
                   </p>
                 </div>
                 <button

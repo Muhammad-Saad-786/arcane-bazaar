@@ -53,7 +53,7 @@ const benefits = [
 
 const feeComparison = [
   {
-    platform: "Arcane Bazaar",
+    platform: "Zaza Store",
     fee: "5-8%",
     features: "Escrow, KYC, Analytics, Bulk Upload",
     color: "text-arcane-gold",
@@ -89,7 +89,7 @@ const faqs = [
   },
   {
     q: "How much does it cost?",
-    a: "Arcane Bazaar charges 5-8% per completed sale. There are NO monthly fees, listing fees, or hidden charges.",
+    a: "Zaza Store charges 5-8% per completed sale. There are NO monthly fees, listing fees, or hidden charges.",
   },
   {
     q: "When do I get paid?",
@@ -139,7 +139,7 @@ export default function BecomeSeller() {
             >
               Start Making Money
               <br />
-              <span className="text-arcane-gold-light">on Arcane Bazaar</span>
+              <span className="text-arcane-gold-light">on Zaza Store</span>
             </motion.h1>
 
             <motion.p
@@ -202,7 +202,7 @@ export default function BecomeSeller() {
           <div className="text-center mb-10">
             <h2 className="text-3xl sm:text-4xl font-display font-extrabold text-white">
               Why Sell on{" "}
-              <span className="text-arcane-gold-light">Arcane Bazaar</span>
+              <span className="text-arcane-gold-light">Zaza Store</span>
             </h2>
             <p className="text-text-secondary mt-3 max-w-2xl mx-auto">
               More protection, lower fees, and better tools than any other
@@ -259,12 +259,12 @@ export default function BecomeSeller() {
               {feeComparison.map((row) => (
                 <div
                   key={row.platform}
-                  className={`grid grid-cols-3 gap-4 p-4 border-b border-arcane-border last:border-0 ${row.platform === "Arcane Bazaar" ? "bg-arcane-gold/5" : ""}`}
+                  className={`grid grid-cols-3 gap-4 p-4 border-b border-arcane-border last:border-0 ${row.platform === "Zaza Store" ? "bg-arcane-gold/5" : ""}`}
                 >
                   <span
-                    className={`text-sm font-semibold ${row.platform === "Arcane Bazaar" ? "text-arcane-gold" : "text-white"}`}
+                    className={`text-sm font-semibold ${row.platform === "Zaza Store" ? "text-arcane-gold" : "text-white"}`}
                   >
-                    {row.platform === "Arcane Bazaar" && "⭐ "}
+                    {row.platform === "Zaza Store" && "⭐ "}
                     {row.platform}
                   </span>
                   <span className={`text-sm font-bold ${row.color}`}>

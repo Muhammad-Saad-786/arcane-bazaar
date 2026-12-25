@@ -189,7 +189,7 @@ export default function Orders() {
 
   return (
     <>
-      <SEO title="My Purchases & Orders | Arcane Bazaar" />
+      <SEO title="My Purchases & Orders | Zaza Store" />
       <div className="space-y-6 max-w-5xl">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#2A2932]">

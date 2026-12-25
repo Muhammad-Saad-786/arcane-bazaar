@@ -138,7 +138,7 @@ export default function Notifications() {
 
   return (
     <>
-      <SEO title="All Notifications | Arcane Bazaar" />
+      <SEO title="All Notifications | Zaza Store" />
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>

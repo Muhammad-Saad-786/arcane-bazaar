@@ -1,4 +1,4 @@
-# Arcane Bazaar wallet orders and trust controls
+# Zaza Store wallet orders and trust controls
 
 The browser uses three database functions in [the wallet migration](migrations/202612220001_wallet_orders.sql). The migration must be verified against a staging copy of the existing database before rollout. The repository has no original Supabase schema or historical migrations. A fresh database needs that baseline first.
 

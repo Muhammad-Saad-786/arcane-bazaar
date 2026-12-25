@@ -9,29 +9,26 @@ export default function Logo({ size = "md" }) {
   };
 
   const textSizes = {
-    sm: "text-base",
-    md: "text-lg",
-    lg: "text-xl",
-    xl: "text-2xl",
+    sm: "text-lg",
+    md: "text-xl",
+    lg: "text-2xl",
+    xl: "text-3xl",
   };
 
   return (
     <Link to="/" className="flex items-center gap-2.5 flex-shrink-0 group">
       <img
-        src="/arcane-logo.png"
-        alt="Arcane Bazaar"
-        className={`${sizes[size]} w-auto object-contain`}
+        src="/logos/zaza-logomark.png"
+        alt="Zaza Store"
+        width="160"
+        height="160"
+        className={`${sizes[size]} w-auto object-contain shrink-0`}
       />
-      <div className="flex flex-col">
-        <span
-          className={`${textSizes[size]} font-display font-extrabold text-white leading-none tracking-tight`}
-        >
-          ARCANE
-        </span>
-        <span className="text-[10px] sm:text-xs text-text-muted tracking-[0.2em] uppercase leading-none mt-0.5">
-          Bazaar
-        </span>
-      </div>
+      <span
+        className={`${textSizes[size]} font-display font-extrabold text-white leading-none tracking-tight whitespace-nowrap`}
+      >
+        Zaza Store
+      </span>
     </Link>
   );
 }

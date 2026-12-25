@@ -273,7 +273,7 @@ export default function SellerOrders() {
 
   return (
     <>
-      <SEO title="Seller Orders Management | Arcane Bazaar" />
+      <SEO title="Seller Orders Management | Zaza Store" />
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
         {/* Page Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#2A2932]">

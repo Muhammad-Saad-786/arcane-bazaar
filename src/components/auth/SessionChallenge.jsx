@@ -17,8 +17,7 @@ export default function SessionChallenge() {
         {id ? (
           <>
             <p className="text-sm text-text-secondary">
-              Enter the current code from your authenticator app to continue to Arcane
-              Bazaar.
+              Enter the current code from your authenticator app to continue to Zaza Store.
             </p>
             {factors.length > 1 && (
               <select

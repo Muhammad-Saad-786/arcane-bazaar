@@ -170,7 +170,7 @@ export default function Messages() {
 
   return (
     <>
-      <SEO title="Messages | Arcane Bazaar" />
+      <SEO title="Messages | Zaza Store" />
       <div className="space-y-4">
         <h1 className="text-2xl font-display font-extrabold text-white">{t("Messages")}</h1>
 

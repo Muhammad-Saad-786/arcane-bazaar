@@ -200,7 +200,7 @@ export default function Marketplace() {
             ? `${currentGame.name} For Sale  | Buy ${currentGame.name} `
             : "Gaming Marketplace"
         }
-        description="Buy verified gaming accounts, currency top-ups, boosting services, and items safely on Arcane Bazaar."
+        description="Buy verified gaming accounts, currency top-ups, boosting services, and items safely on Zaza Store."
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6">

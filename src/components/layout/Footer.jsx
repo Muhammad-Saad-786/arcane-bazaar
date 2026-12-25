@@ -93,12 +93,13 @@ export default function Footer() {
           <div className="col-span-2 sm:col-span-3 lg:col-span-1">
             <Logo size="md" />
             <p className="mt-3 text-text-muted text-sm leading-relaxed">
-              Browse gaming accounts, currency, top-ups, items and boosting services.
+              Browse gaming accounts, currency, top-ups, items and boosting
+              services.
             </p>
 
             {/* Google Badge */}
             <a
-              href="https://www.google.com/preferences/source?q=arcane-bazaar.vercel.app&utm_source=marketplace&utm_medium=cta&utm_campaign=google_preferred_src&utm_content=footer"
+              href="https://www.google.com/preferences/source?q=zazastore.games&utm_source=marketplace&utm_medium=cta&utm_campaign=google_preferred_src&utm_content=footer"
               target="_blank"
               rel="noopener noreferrer"
               className="mt-4 p-3 rounded-xl bg-arcane-dark/50 border border-arcane-border inline-block hover:border-arcane-purple/30 hover:bg-arcane-purple/5 transition-all cursor-pointer group"
@@ -176,8 +177,8 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="mt-12 pt-6 border-t border-arcane-border flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-text-muted text-center sm:text-left">
-            © {new Date().getFullYear()} Arcane Bazaar. All rights reserved. Not affiliated
-            with any game publisher.
+            © {new Date().getFullYear()} Zaza Store. All rights reserved. Not
+            affiliated with any game publisher.
           </p>
           <Link
             to="/help/article/refund-return-policy"

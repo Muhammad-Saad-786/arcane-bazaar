@@ -35,7 +35,7 @@ const expectations = [
   {
     icon: HiOutlineLockClosed,
     title: "Platform Integrity",
-    desc: "Keep all communication and payments on Arcane Bazaar for safety.",
+    desc: "Keep all communication and payments on Zaza Store for safety.",
     iconColor: "text-purple-400",
     background: "bg-purple-500/10",
     border: "border-purple-500/20",

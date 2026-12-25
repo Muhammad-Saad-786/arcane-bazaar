@@ -320,7 +320,7 @@ export default function SellerDetails() {
                 <HiOutlineLockClosed className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
 
                 <p className="text-text-secondary text-xs leading-relaxed">
-                  Arcane Bazaar does not collect or store your identity document. Persona
+                  Zaza Store does not collect or store your identity document. Persona
                   processes the verification inside its secure flow. Development uses
                   Persona Sandbox test data.
                 </p>
