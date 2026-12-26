@@ -32,19 +32,26 @@ export default function SellerProfile() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!profile?.id) return;
+    let active = true;
     async function fetchReviews() {
       const { data } = await supabase
         .from("reviews")
         .select(
-          `*, reviewer:profiles!reviewer_id(username, avatar_url), listing:listings(title, game:games(name))`,
+          `*, reviewer:profiles!reviews_reviewer_id_fkey(username, avatar_url), listing:listings(title, game:games(name))`,
         )
-        .eq("seller_id", profile?.id)
+        .eq("seller_id", profile.id)
+        .neq("moderation_status", "removed")
         .order("created_at", { ascending: false })
         .limit(20);
+      if (!active) return;
       setReviews(data || []);
       setLoading(false);
     }
     fetchReviews();
+    return () => {
+      active = false;
+    };
   }, [profile?.id]);
 
   const sellerLevel =

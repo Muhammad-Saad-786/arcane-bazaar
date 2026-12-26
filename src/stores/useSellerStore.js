@@ -1,7 +1,8 @@
 import { listingFields } from "../lib/listingFields";
 import { sellerReport } from "../lib/sellerReports";
 import { transitionOrder, orderRequest } from "../lib/orders";
-import { requestCardRefund } from "../lib/payments";
+import { requestCardRefund, triggerOrderEmail } from "../lib/payments";
+import useWalletStore from "./useWalletStore";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 import useAuthStore from "./useAuthStore";
@@ -199,6 +200,10 @@ const useSellerStore = create((set, get) => ({
       );
       get().fetchOrders();
       get().fetchStats();
+      void useWalletStore.getState().fetchWallet();
+      if (action === "deliver") {
+        void triggerOrderEmail(orderId, "order_delivered");
+      }
     }
     return result;
   },

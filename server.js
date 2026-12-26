@@ -8,7 +8,14 @@ import depositHandler from "./api/payments/deposit.js";
 import refundHandler from "./api/payments/refund.js";
 import connectHandler from "./api/payments/connect.js";
 import adminPaymentsHandler from "./api/payments/admin.js";
+import adminPlatformHandler from "./api/admin.js";
+import orderEmailHandler from "./api/email/order-event.js";
 import stripeWebhookHandler from "./api/stripe/webhook.js";
+import {
+  applySecurityHeaders,
+  checkRateLimit,
+  extractClientIp,
+} from "./api/_lib/security.js";
 
 loadLocalEnv();
 
@@ -25,25 +32,35 @@ app.post(
   },
 );
 
-app.use(express.json({ limit: "64kb" }));
+app.use(express.json({ limit: "150kb" }));
 
-// Secure payment routes manage their own strict origin allowlist & security headers.
+// Secure payment, email & admin routes manage their own strict origin allowlist & security headers.
 app.all("/api/payments/config", (req, res) => paymentConfigHandler(req, res));
 app.all("/api/payments/checkout", (req, res) => checkoutHandler(req, res));
 app.all("/api/payments/deposit", (req, res) => depositHandler(req, res));
 app.all("/api/payments/refund", (req, res) => refundHandler(req, res));
 app.all("/api/payments/connect", (req, res) => connectHandler(req, res));
 app.all("/api/payments/admin", (req, res) => adminPaymentsHandler(req, res));
+app.all("/api/admin", (req, res) => adminPlatformHandler(req, res));
+app.all("/api/email/order-event", (req, res) => orderEmailHandler(req, res));
 
-// Existing MLBB player lookup proxy
+// Existing MLBB player lookup proxy (rate-limited & input-validated)
 app.post("/api/check-player", cors(), async (req, res) => {
+  applySecurityHeaders(res);
+  const ip = extractClientIp(req) || "unknown";
+  const rl = checkRateLimit("check_player_ip", ip, 30, 60_000);
+  if (!rl.allowed) {
+    res.setHeader("Retry-After", String(rl.retryAfterSec));
+    return res.status(429).json({ error: "Too many player lookup requests. Try again shortly." });
+  }
   try {
-    const { userId, zoneId } = req.body;
+    const userId = String(req.body?.userId || "").trim();
+    const zoneId = String(req.body?.zoneId || "").trim();
 
-    if (!userId || !zoneId) {
+    if (!/^[A-Za-z0-9_-]{1,32}$/.test(userId) || !/^[A-Za-z0-9_-]{1,16}$/.test(zoneId)) {
       return res
         .status(400)
-        .json({ error: "User ID and Zone ID are required" });
+        .json({ error: "Valid alphanumeric User ID and Zone ID are required" });
     }
 
     console.log(`Checking player: ${userId} (${zoneId})`);

@@ -1,12 +1,14 @@
-import useLoyaltyStore from "../../stores/useLoyaltyStore";
+import useAuthStore from "../../stores/useAuthStore";
+import { getTierForPoints, getNextTierForPoints, getProgressForPoints } from "../../stores/useLoyaltyStore";
 
 export default function LoyaltyBadge({ showProgress = false, size = "sm" }) {
-  const { getCurrentTier, getPoints, getNextTier, getTierProgress } =
-    useLoyaltyStore();
-  const tier = getCurrentTier();
-  const points = getPoints();
-  const nextTier = getNextTier();
-  const progress = getTierProgress();
+  const profile = useAuthStore((s) => s.profile);
+  const points = Number(profile?.loyalty_points || 0);
+  const tier = getTierForPoints(points, profile?.loyalty_tier);
+  const nextTier = getNextTierForPoints(points);
+  const progress = getProgressForPoints(points);
+  const TierIcon = tier.icon;
+  const NextIcon = nextTier?.icon;
 
   return (
     <div className="space-y-2">
@@ -14,14 +16,16 @@ export default function LoyaltyBadge({ showProgress = false, size = "sm" }) {
       <div
         className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full ${tier.bg} ${tier.color}`}
       >
-        <span><tier.icon size={15} className="inline-block"/></span>
+        <span>
+          <TierIcon size={15} className="inline-block" />
+        </span>
         <span className={`text-${size === "sm" ? "xs" : "sm"} font-semibold`}>
           {tier.name} Rank
         </span>
       </div>
 
       {/* Points */}
-      <p className="text-xs text-text-muted">
+      <p className="text-xs text-text-muted tabular-nums">
         {points.toLocaleString()} points
       </p>
 
@@ -40,7 +44,7 @@ export default function LoyaltyBadge({ showProgress = false, size = "sm" }) {
           </div>
           <p className="text-xs text-text-muted mt-1">
             {nextTier.pointsNeeded.toLocaleString()} points to {nextTier.name}{" "}
-            <nextTier.icon size={15} className="inline-block"/>
+            {NextIcon && <NextIcon size={15} className="inline-block" />}
           </p>
         </div>
       )}

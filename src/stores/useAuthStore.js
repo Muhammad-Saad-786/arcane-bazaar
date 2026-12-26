@@ -5,6 +5,20 @@ import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
 
 let assuranceRequest = 0;
+
+function decodeJwtAal(accessToken) {
+  try {
+    const part = String(accessToken || "").split(".")[1];
+    if (!part) return null;
+    const base64 = part.replaceAll("-", "+").replaceAll("_", "/");
+    const pad = "=".repeat((4 - (base64.length % 4)) % 4);
+    const json = JSON.parse(atob(base64 + pad));
+    return json?.aal || null;
+  } catch {
+    return null;
+  }
+}
+
 const useAuthStore = create((set, get) => ({
   user: null,
   profile: null,
@@ -18,16 +32,24 @@ const useAuthStore = create((set, get) => ({
     const session = get().session;
     if (!session) return;
     const id = ++assuranceRequest;
+    const readWithRetry = async () => {
+      try {
+        return await readAssurance(supabase.auth.mfa);
+      } catch {
+        await new Promise((r) => setTimeout(r, 600));
+        return readAssurance(supabase.auth.mfa);
+      }
+    };
     try {
-      const assurance = await readAssurance(supabase.auth.mfa);
-      if (id !== assuranceRequest || get().session !== session) return;
+      const assurance = await readWithRetry();
+      if (id !== assuranceRequest || get().session?.user?.id !== session.user.id) return;
       set({ assurance });
       if (assurance.required) {
         set({ initializing: false, profile: null });
         return;
       }
       await get().fetchProfile(session.user.id);
-      if (id !== assuranceRequest || get().session !== session) return;
+      if (id !== assuranceRequest || get().session?.user?.id !== session.user.id) return;
       set({ initializing: false });
       if (
         get().profile &&
@@ -37,12 +59,21 @@ const useAuthStore = create((set, get) => ({
         set({ recordedToken: session.access_token });
         // Optional until the account security migration is installed.
         supabase.rpc("account_activity").then(({ error }) => {
-          if (error && get().session === session) set({ recordedToken: null });
+          if (error && get().session?.access_token === session.access_token) {
+            set({ recordedToken: null });
+          }
         });
       }
     } catch {
-      if (id === assuranceRequest && get().session === session)
-        set({ initializing: false, assurance: { error: true }, profile: null });
+      if (id !== assuranceRequest || get().session?.user?.id !== session.user.id) return;
+      // Do not lock out an already-verified AAL2 session on a transient network hiccup.
+      const prev = get().assurance;
+      const jwtAal = decodeJwtAal(get().session?.access_token);
+      if (prev && !prev.required && !prev.error && jwtAal === "aal2") {
+        set({ initializing: false });
+        return;
+      }
+      set({ initializing: false, assurance: { error: true }, profile: null });
     }
   },
 
@@ -69,22 +100,44 @@ const useAuthStore = create((set, get) => ({
         });
         return;
       }
-      const same =
-        get().user?.id === user.id && get().session?.access_token === session.access_token;
-      // Keep a verified page mounted during routine token refreshes, but never
-      // render it for a different account or a new sign-in awaiting a code.
-      const refresh = event === "TOKEN_REFRESHED" && get().user?.id === user.id;
-      const preserve =
-        (same ||
-          refresh ||
-          (event === "MFA_CHALLENGE_VERIFIED" && get().user?.id === user.id)) &&
-        get().assurance;
+      const sameUser = get().user?.id === user.id;
+      const sameToken = sameUser && get().session?.access_token === session.access_token;
+      const jwtAal = decodeJwtAal(session.access_token);
+      const prevAssurance = get().assurance;
+
+      // Supabase GoTrue v2 re-emits SIGNED_IN and TOKEN_REFRESHED on tab focus and silent
+      // token rotations. Never wipe a verified AAL2 session or re-trigger the 2FA screen.
+      const mfaJustVerified = event === "MFA_CHALLENGE_VERIFIED" && sameUser;
+      const verifiedSameUser =
+        sameUser &&
+        prevAssurance &&
+        !prevAssurance.required &&
+        !prevAssurance.error &&
+        (sameToken ||
+          event === "TOKEN_REFRESHED" ||
+          event === "USER_UPDATED" ||
+          (event === "SIGNED_IN" && (jwtAal === "aal2" || prevAssurance.factors?.length === 0)));
+
+      const nextAssurance = mfaJustVerified
+        ? {
+            ...(prevAssurance || {}),
+            level: jwtAal || "aal2",
+            required: false,
+            error: false,
+          }
+        : verifiedSameUser
+          ? {
+              ...prevAssurance,
+              level: jwtAal || prevAssurance.level,
+            }
+          : null;
+
       set({
         session,
         user,
-        profile: preserve ? get().profile : null,
-        assurance: preserve || null,
-        initializing: !preserve,
+        profile: nextAssurance && get().profile ? get().profile : null,
+        assurance: nextAssurance,
+        initializing: !nextAssurance,
       });
       timer = setTimeout(() => {
         if (active) get().checkSession();

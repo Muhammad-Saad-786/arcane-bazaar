@@ -2,6 +2,10 @@ import { useEffect, lazy, Suspense } from "react";
 import { Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import useAuthStore from "./stores/useAuthStore";
+import useNotificationStore from "./stores/useNotificationStore";
+import useWalletStore from "./stores/useWalletStore";
+import useThemeStore from "./stores/useThemeStore";
+import { supabase } from "./lib/supabase";
 import Layout from "./components/layout/Layout";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import Spinner from "./components/ui/Spinner";
@@ -57,6 +61,28 @@ const Loyalty = lazy(() => import("./pages/dashboard/Loyalty"));
 const Feedback = lazy(() => import("./pages/dashboard/Feedback"));
 const Support = lazy(() => import("./pages/dashboard/Support"));
 
+const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
+const AdminOverview = lazy(() => import("./pages/admin/AdminOverview"));
+const AdminBuyers = lazy(() => import("./pages/admin/AdminBuyers"));
+const AdminSellers = lazy(() => import("./pages/admin/AdminSellers"));
+const AdminListings = lazy(() => import("./pages/admin/AdminListings"));
+const AdminGames = lazy(() => import("./pages/admin/AdminGames"));
+const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
+const AdminPayments = lazy(() => import("./pages/admin/AdminPayments"));
+const AdminWallets = lazy(() => import("./pages/admin/AdminWallets"));
+const AdminPayouts = lazy(() => import("./pages/admin/AdminPayouts"));
+const AdminDisputes = lazy(() => import("./pages/admin/AdminDisputes"));
+const AdminTrustSafety = lazy(() => import("./pages/admin/AdminTrustSafety"));
+const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
+const AdminReviews = lazy(() => import("./pages/admin/AdminReviews"));
+const AdminRevenue = lazy(() => import("./pages/admin/AdminRevenue"));
+const AdminMarketing = lazy(() => import("./pages/admin/AdminMarketing"));
+const AdminContent = lazy(() => import("./pages/admin/AdminContent"));
+const AdminInternational = lazy(() => import("./pages/admin/AdminInternational"));
+const AdminNotifications = lazy(() => import("./pages/admin/AdminNotifications"));
+const AdminStaff = lazy(() => import("./pages/admin/AdminStaff"));
+const AdminSystemAudit = lazy(() => import("./pages/admin/AdminSystemAudit"));
+
 const PageLoader = () => (
   <div className="min-h-screen flex items-center justify-center bg-arcane-dark">
     <Spinner size="lg" />
@@ -64,24 +90,65 @@ const PageLoader = () => (
 );
 
 function App() {
-  const { user, assurance } = useAuthStore();
+  const { user, session, assurance } = useAuthStore();
   const initialize = useAuthStore((state) => state.initialize);
+  const theme = useThemeStore((s) => s.theme);
+  const subscribeToNotifications = useNotificationStore((s) => s.subscribeToNotifications);
+  const unsubscribeFromNotifications = useNotificationStore(
+    (s) => s.unsubscribeFromNotifications,
+  );
+  const subscribeToWallet = useWalletStore((s) => s.subscribeToWallet);
+  const unsubscribeFromWallet = useWalletStore((s) => s.unsubscribeFromWallet);
   const location = useLocation();
   useEffect(() => initialize(), [initialize]);
   useEffect(() => {
     if (!location.hash) window.scrollTo({ top: 0, behavior: "instant" });
   }, [location.pathname, location.hash]);
 
+  // Keep live notifications & wallet balance active across EVERY page for verified signed-in sessions.
+  const notificationsReady = Boolean(
+    user?.id && assurance && !assurance.required && !assurance.error,
+  );
+  useEffect(() => {
+    if (session?.access_token && typeof supabase.realtime?.setAuth === "function") {
+      supabase.realtime.setAuth(session.access_token);
+    }
+  }, [session?.access_token]);
+
+  useEffect(() => {
+    if (!notificationsReady) {
+      unsubscribeFromNotifications();
+      unsubscribeFromWallet();
+      return;
+    }
+    subscribeToNotifications(user.id);
+    subscribeToWallet(user.id);
+  }, [
+    notificationsReady,
+    user?.id,
+    subscribeToNotifications,
+    unsubscribeFromNotifications,
+    subscribeToWallet,
+    unsubscribeFromWallet,
+  ]);
+
   return (
     <>
       <Toaster
         position="top-right"
         toastOptions={{
-          style: {
-            background: "#1E1D24",
-            color: "#fff",
-            border: "1px solid #2A2932",
-          },
+          style:
+            theme === "light"
+              ? {
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  border: "1px solid #d9dee8",
+                }
+              : {
+                  background: "#1E1D24",
+                  color: "#fff",
+                  border: "1px solid #2A2932",
+                },
         }}
       />
       {user && (!assurance || assurance.required || assurance.error) ? (
@@ -91,7 +158,7 @@ function App() {
       ) : (
         <>
           {/* Support Agent */}
-          {!/^\/(seller-)?dashboard(\/|$)/.test(location.pathname) && <SupportAgent />}
+          {!/^\/(admin|(seller-)?dashboard)(\/|$)/.test(location.pathname) && <SupportAgent />}
           <RouteBoundary
             key={location.pathname + (location.pathname === "/sell" ? location.search : "")}
           >
@@ -216,6 +283,37 @@ function App() {
                   <Route path="messages" element={<Messages />} />
                   <Route path="profile" element={<SellerProfilePage />} />
                   <Route path="settings" element={<SellerSettings />} />
+                </Route>
+
+                {/* Dedicated Enterprise Admin Console */}
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute allowedRoles={["admin"]}>
+                      <AdminLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<AdminOverview />} />
+                  <Route path="buyers" element={<AdminBuyers />} />
+                  <Route path="sellers" element={<AdminSellers />} />
+                  <Route path="listings" element={<AdminListings />} />
+                  <Route path="games" element={<AdminGames />} />
+                  <Route path="orders" element={<AdminOrders />} />
+                  <Route path="payments" element={<AdminPayments />} />
+                  <Route path="wallets" element={<AdminWallets />} />
+                  <Route path="payouts" element={<AdminPayouts />} />
+                  <Route path="disputes" element={<AdminDisputes />} />
+                  <Route path="trust" element={<AdminTrustSafety />} />
+                  <Route path="support" element={<AdminSupport />} />
+                  <Route path="reviews" element={<AdminReviews />} />
+                  <Route path="revenue" element={<AdminRevenue />} />
+                  <Route path="marketing" element={<AdminMarketing />} />
+                  <Route path="content" element={<AdminContent />} />
+                  <Route path="international" element={<AdminInternational />} />
+                  <Route path="notifications" element={<AdminNotifications />} />
+                  <Route path="staff" element={<AdminStaff />} />
+                  <Route path="system" element={<AdminSystemAudit />} />
                 </Route>
 
                 {/* Buyer dashboard */}

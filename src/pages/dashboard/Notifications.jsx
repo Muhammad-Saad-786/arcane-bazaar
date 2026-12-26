@@ -83,7 +83,6 @@ export default function Notifications() {
     loading,
     fetchNotifications,
     subscribeToNotifications,
-    unsubscribeFromNotifications,
     markAsRead,
     markAllAsRead,
     deleteNotification,
@@ -94,18 +93,10 @@ export default function Notifications() {
 
   useEffect(() => {
     if (user?.id) {
-      fetchNotifications(user.id);
+      fetchNotifications(user.id, { silent: false });
       subscribeToNotifications(user.id);
     }
-    return () => {
-      unsubscribeFromNotifications();
-    };
-  }, [
-    user?.id,
-    fetchNotifications,
-    subscribeToNotifications,
-    unsubscribeFromNotifications,
-  ]);
+  }, [user?.id, fetchNotifications, subscribeToNotifications]);
 
   const getTimeAgo = (date) => {
     const diff = new Date() - new Date(date);

@@ -172,12 +172,14 @@ export function createRefundService({
       );
     } catch (stripeErr) {
       // Unlock reservation on Stripe failure so legitimate retry is possible.
-      await admin
-        .rpc("payments_fail_card_refund", {
+      try {
+        await admin.rpc("payments_fail_card_refund", {
           p_order: orderId,
           p_error: stripeErr?.message || "Stripe refund call failed",
-        })
-        .catch(() => {});
+        });
+      } catch {
+        // Best-effort unlock
+      }
 
       const err = new Error(
         "Stripe could not complete the card refund right now. Please try again shortly.",

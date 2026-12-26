@@ -232,8 +232,8 @@ export function createDepositService({
     }
 
     if (riskAssessment.blocked) {
-      await admin
-        .rpc("payments_record_fraud_alert", {
+      try {
+        await admin.rpc("payments_record_fraud_alert", {
           p_user: actor.userId,
           p_session_id: null,
           p_order_id: null,
@@ -242,8 +242,10 @@ export function createDepositService({
           p_risk_level: "blocked",
           p_flags: riskAssessment.flags,
           p_action_taken: "blocked",
-        })
-        .catch(() => {});
+        });
+      } catch {
+        // Best-effort fraud log
+      }
       const err = new Error(
         "This deposit was blocked by automated security checks. Contact support for assistance.",
       );
@@ -333,8 +335,8 @@ export function createDepositService({
 
     const effective3DSPolicy = riskAssessment.force3DS ? "any" : config.threeDSPolicy;
     if (riskAssessment.score >= 25 && prepared.session_record_id) {
-      await admin
-        .rpc("payments_record_fraud_alert", {
+      try {
+        await admin.rpc("payments_record_fraud_alert", {
           p_user: actor.userId,
           p_session_id: prepared.session_record_id,
           p_order_id: null,
@@ -343,8 +345,10 @@ export function createDepositService({
           p_risk_level: riskAssessment.level,
           p_flags: riskAssessment.flags,
           p_action_taken: riskAssessment.action,
-        })
-        .catch(() => {});
+        });
+      } catch {
+        // Best-effort fraud log
+      }
     }
 
     const expiresAtUnix = Math.floor(Date.now() / 1000) + 2100; // 35 minutes (safe margin above Stripe's 30m minimum)

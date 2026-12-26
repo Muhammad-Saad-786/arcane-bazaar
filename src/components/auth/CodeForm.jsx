@@ -18,8 +18,12 @@ export default function CodeForm({
     setError("");
     try {
       const valid = await verifyCode(supabase.auth.mfa, id, code);
-      if (valid) await onVerified();
-      else setError("Code rejected. Check the device time and use the next code.");
+      if (valid) {
+        await supabase.auth.getSession();
+        await onVerified();
+      } else {
+        setError("Code rejected. Check the device time and use the next code.");
+      }
     } catch {
       setError("Verification could not finish. Check your connection and try again.");
     } finally {

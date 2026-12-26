@@ -74,10 +74,11 @@ export default function ProfileSettings() {
   const [showPasswords, setShowPasswords] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
 
-  // Notifications
-  const [notifications, setNotifications] = useState(
-    emailNotifications.reduce((acc, n) => ({ ...acc, [n.id]: true }), {}),
-  );
+  // Persistent email notifications synced with profiles.notification_preferences
+  const defaultPrefs = emailNotifications.reduce((acc, n) => ({ ...acc, [n.id]: true }), {});
+  const [notifDraft, setNotifDraft] = useState(null);
+  const [savingNotifs, setSavingNotifs] = useState(false);
+  const notifications = notifDraft ?? { ...defaultPrefs, ...(profile?.notification_preferences || {}) };
 
   const handleSaveUsername = async () => {
     if (!newUsername || newUsername.length < 3) {
@@ -113,16 +114,20 @@ export default function ProfileSettings() {
     }
   };
 
-  const toggleNotification = (id) => {
-    if (id === "all") {
-      const allOn = !notifications.all;
-      const updated = emailNotifications.reduce(
-        (acc, n) => ({ ...acc, [n.id]: allOn }),
-        {},
-      );
-      setNotifications(updated);
+  const toggleNotification = async (id) => {
+    const updated =
+      id === "all"
+        ? emailNotifications.reduce((acc, n) => ({ ...acc, [n.id]: !notifications.all }), {})
+        : { ...notifications, [id]: !notifications[id] };
+    setNotifDraft(updated);
+    setSavingNotifs(true);
+    const res = await updateProfile({ notification_preferences: updated });
+    setSavingNotifs(false);
+    if (res.success) {
+      setNotifDraft(null);
+      toast.success("Notification preferences saved");
     } else {
-      setNotifications((prev) => ({ ...prev, [id]: !prev[id] }));
+      toast.error(res.error || "Could not save notification preferences");
     }
   };
 
@@ -323,6 +328,8 @@ export default function ProfileSettings() {
                   <p className="text-text-muted text-xs mt-0.5">{notif.desc}</p>
                 </div>
                 <button
+                  type="button"
+                  disabled={savingNotifs}
                   onClick={() => toggleNotification(notif.id)}
                   className={`relative w-12 h-7 rounded-full transition-all ${notifications[notif.id] ? "bg-arcane-purple" : "bg-arcane-border"}`}
                 >

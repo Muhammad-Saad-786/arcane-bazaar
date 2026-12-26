@@ -236,8 +236,8 @@ export function createCheckoutService({
     if (data?.status === "completed") {
       const radarRisk = extractStripeRadarRisk(paymentIntentObj);
       if (radarRisk) {
-        await admin
-          .rpc("payments_record_fraud_alert", {
+        try {
+          await admin.rpc("payments_record_fraud_alert", {
             p_user: data.buyer_id,
             p_session_id: null,
             p_order_id: data.order_id,
@@ -246,8 +246,10 @@ export function createCheckoutService({
             p_risk_level: radarRisk.level,
             p_flags: radarRisk.flags,
             p_action_taken: radarRisk.action,
-          })
-          .catch(() => {});
+          });
+        } catch {
+          // Best-effort fraud log
+        }
       }
 
       await dispatchPaymentEmail({
@@ -262,6 +264,20 @@ export function createCheckoutService({
         },
         env,
       }).catch(() => {});
+
+      if (data.seller_id) {
+        await dispatchPaymentEmail({
+          admin,
+          userId: data.seller_id,
+          mode,
+          template: "seller_new_order",
+          payload: {
+            orderId: data.order_id,
+            amountUsd: Number(data.amount_usd ?? amountCents / 100),
+          },
+          env,
+        }).catch(() => {});
+      }
     }
 
     return data || { status: "completed" };
@@ -323,8 +339,8 @@ export function createCheckoutService({
     }
 
     if (riskAssessment.blocked) {
-      await admin
-        .rpc("payments_record_fraud_alert", {
+      try {
+        await admin.rpc("payments_record_fraud_alert", {
           p_user: actor.userId,
           p_session_id: null,
           p_order_id: null,
@@ -333,8 +349,10 @@ export function createCheckoutService({
           p_risk_level: "blocked",
           p_flags: riskAssessment.flags,
           p_action_taken: "blocked",
-        })
-        .catch(() => {});
+        });
+      } catch {
+        // Best-effort fraud log
+      }
       const err = new Error(
         "This payment was blocked by automated security checks. Contact support for assistance.",
       );
@@ -436,8 +454,8 @@ export function createCheckoutService({
 
     const effective3DSPolicy = riskAssessment.force3DS ? "any" : config.threeDSPolicy;
     if (riskAssessment.score >= 25 && prepared.session_record_id) {
-      await admin
-        .rpc("payments_record_fraud_alert", {
+      try {
+        await admin.rpc("payments_record_fraud_alert", {
           p_user: actor.userId,
           p_session_id: prepared.session_record_id,
           p_order_id: null,
@@ -446,8 +464,10 @@ export function createCheckoutService({
           p_risk_level: riskAssessment.level,
           p_flags: riskAssessment.flags,
           p_action_taken: riskAssessment.action,
-        })
-        .catch(() => {});
+        });
+      } catch {
+        // Best-effort fraud log
+      }
     }
 
     const expiresAtUnix = Math.floor(Date.now() / 1000) + 2100; // 35 minutes (safe margin above Stripe's 30m minimum)
@@ -823,8 +843,8 @@ export function createCheckoutService({
           );
           if (holdErr) throw new Error(`Dispute hold update failed: ${holdErr.message}`);
 
-          await admin
-            .rpc("payments_upsert_chargeback", {
+          try {
+            await admin.rpc("payments_upsert_chargeback", {
               p_dispute_id: dispute.id,
               p_order_id: holdRes?.order_id || null,
               p_mode: config.mode,
@@ -837,8 +857,10 @@ export function createCheckoutService({
               p_evidence_due_by: dispute.evidence_details?.due_by
                 ? new Date(dispute.evidence_details.due_by * 1000).toISOString()
                 : null,
-            })
-            .catch(() => {});
+            });
+          } catch {
+            // Best-effort chargeback log
+          }
 
           if (event.type === "charge.dispute.created" && holdRes?.seller_id) {
             await dispatchPaymentEmail({
@@ -920,13 +942,15 @@ export function createCheckoutService({
 
       return { received: true, duplicate: false, eventType: event.type, result };
     } catch (err) {
-      await admin
-        .rpc("payments_complete_webhook_event", {
+      try {
+        await admin.rpc("payments_complete_webhook_event", {
           p_event_id: event.id,
           p_status: "failed",
           p_error: err?.message || "Webhook handler failure",
-        })
-        .catch(() => {});
+        });
+      } catch {
+        // Best-effort webhook failure log
+      }
       throw err;
     }
   }

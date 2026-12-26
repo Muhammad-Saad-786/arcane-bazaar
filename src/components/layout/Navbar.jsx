@@ -15,6 +15,7 @@ import {
 } from "react-icons/hi";
 import useSavedStore from "../../stores/useSavedStore";
 import useAuthStore from "../../stores/useAuthStore";
+import useNotificationStore from "../../stores/useNotificationStore";
 import useCurrencyStore from "../../stores/useCurrencyStore";
 import useNavbarStore from "../../stores/useNavbarStore";
 import Logo from "../shared/Logo";
@@ -22,6 +23,7 @@ import SmartSearch from "../search/SmartSearch";
 import UserMenu from "../ui/UserMenu";
 import CurrencySelector from "../ui/CurrencySelector";
 import LanguageSelector from "../ui/LanguageSelector";
+import ThemeToggle from "../ui/ThemeToggle";
 import Button from "../ui/Button";
 
 const mainCategories = [
@@ -39,6 +41,7 @@ export default function Navbar() {
   const [activeDropdown, setActiveDropdown] = useState(null);
   const [dropdownSearch, setDropdownSearch] = useState("");
   const savedCount = useSavedStore((state) => state.ids.length);
+  const unreadNotifications = useNotificationStore((state) => state.unreadCount);
   const { user } = useAuthStore();
   const location = useLocation();
   const { formatPrice } = useCurrencyStore();
@@ -141,6 +144,7 @@ export default function Navbar() {
                 <LanguageSelector />
               </div>
               <CurrencySelector />
+              <ThemeToggle />
               <Link
                 to="/saved"
                 aria-label={"Saved listings (" + savedCount + ")"}
@@ -160,11 +164,20 @@ export default function Navbar() {
                     <HiOutlineMail className="w-5 h-5" />
                   </Link>
                   <Link
-                    aria-label="Notifications"
+                    aria-label={
+                      unreadNotifications > 0
+                        ? `Notifications (${unreadNotifications} unread)`
+                        : "Notifications"
+                    }
                     to="/dashboard/notifications"
                     className="relative p-2 text-white transition-colors hidden sm:block"
                   >
                     <HiOutlineBell className="w-5 h-5" />
+                    {unreadNotifications > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-[#141319] text-[10px] font-bold flex items-center justify-center leading-none">
+                        {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                      </span>
+                    )}
                   </Link>
                   <div className="hover:cursor-pointer">
                     <UserMenu />
@@ -405,7 +418,10 @@ export default function Navbar() {
                   >
                     <HiOutlineX size={22} />
                   </button>
-                  <LanguageSelector />
+                  <div className="flex items-center gap-1">
+                    <ThemeToggle />
+                    <LanguageSelector />
+                  </div>
                 </div>
                 <Link
                   className="block p-3 font-bold text-amber-300"
@@ -448,8 +464,17 @@ export default function Navbar() {
                       <Link className="block px-4 py-3" to="/dashboard/messages">
                         Messages
                       </Link>
-                      <Link className="block px-4 py-3" to="/dashboard/notifications">
-                        Notifications
+                      <Link
+                        className="flex items-center justify-between px-4 py-3"
+                        to="/dashboard/notifications"
+                        onClick={() => setIsMobileOpen(false)}
+                      >
+                        <span>Notifications</span>
+                        {unreadNotifications > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-400 text-[#141319] text-xs font-bold">
+                            {unreadNotifications}
+                          </span>
+                        )}
                       </Link>
                       <button
                         onClick={() => {

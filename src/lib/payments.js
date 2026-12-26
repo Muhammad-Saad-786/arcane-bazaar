@@ -216,6 +216,19 @@ export async function runAdminPaymentAction(payload) {
   });
 }
 
+export async function triggerOrderEmail(orderId, event) {
+  if (!orderId || !event) return null;
+  try {
+    return await apiRequest("/api/email/order-event", {
+      method: "POST",
+      body: { orderId, event },
+    });
+  } catch {
+    // Email notifications are best-effort and never block order transitions
+    return null;
+  }
+}
+
 const CHECKOUT_KEY_PREFIX = "arcane_checkout_key:";
 
 export function getOrCreateCheckoutKey(scopeKey) {

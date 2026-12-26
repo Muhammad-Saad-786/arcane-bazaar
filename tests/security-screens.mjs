@@ -36,6 +36,10 @@ try {
   assert.match(settings, /Set up authenticator/);
   assert.match(settings, /Sign out other sessions/);
   assert.match(await screen("pages/SafetyReview.jsx"), /Verify staff access/);
+  assert.match(
+    await screen("components/admin/AdminLayout.jsx"),
+    /Staff Two-Factor Verification Required/,
+  );
   seed({ assurance: { level: "aal1", required: true, factors: [{ id: "local" }] } });
   assert.match(
     await screen("components/auth/SessionChallenge.jsx"),
@@ -46,9 +50,15 @@ try {
   const staffReview = await screen("pages/SafetyReview.jsx");
   assert.match(staffReview, /Appeals/);
   assert.match(staffReview, /Payments/);
+  const adminShell = await screen("components/admin/AdminLayout.jsx");
+  assert.match(adminShell, /Zaza Admin/);
+  assert.match(adminShell, /Payments &amp; Stripe/);
+  assert.match(adminShell, /Disputes/);
   assert.match(await screen("pages/payment/PaymentCancel.jsx"), /Payment Cancelled/);
   assert.match(await screen("pages/payment/PaymentFailed.jsx"), /Payment Failed/);
-  console.log("Account security & payment screen checks passed");
+  assert.match(await screen("components/ui/ThemeToggle.jsx"), /Switch to light mode/);
+  assert.match(await screen("pages/dashboard/Loyalty.jsx"), /Available Loyalty Points/);
+  console.log("Account security, admin, loyalty & payment screen checks passed");
 } finally {
   await server.close();
 }

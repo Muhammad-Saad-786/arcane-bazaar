@@ -24,12 +24,23 @@ export default function UserMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
   const { user, profile, signOut } = useAuthStore();
-  const { fetchWallet, formatBalance } = useWalletStore();
+  const wallet = useWalletStore((s) => s.wallet);
+  const walletLoading = useWalletStore((s) => s.loading);
+  const activeMode = useWalletStore((s) => s.activeMode);
+  const fetchWallet = useWalletStore((s) => s.fetchWallet);
+  const syncPaymentMode = useWalletStore((s) => s.syncPaymentMode);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (isOpen && user) fetchWallet();
-  }, [user, isOpen, fetchWallet]);
+    if (isOpen && user) {
+      syncPaymentMode();
+      fetchWallet();
+    }
+  }, [user, isOpen, fetchWallet, syncPaymentMode]);
+
+  const liveBalance = Number(wallet?.balance || 0);
+  const sandboxBalance = Number(wallet?.sandbox_balance || 0);
+  const displayedBalance = activeMode === "sandbox" ? sandboxBalance : liveBalance;
 
   useEffect(() => {
     const handleClick = (e) => {
@@ -121,12 +132,25 @@ export default function UserMenu() {
                 </div>
 
                 {/* Wallet Balance */}
-                <div className="flex items-center justify-between p-3 rounded-xl bg-arcane-surface">
-                  <span className="text-xs text-text-secondary">Balance</span>
-                  <span className="text-base font-bold text-arcane-gold">
-                    {formatBalance ? formatBalance() : "$0.00"}
+                <Link
+                  to="/dashboard/wallet"
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center justify-between p-3 rounded-xl bg-arcane-surface hover:border-arcane-gold/40 border border-transparent transition-colors"
+                >
+                  <div>
+                    <span className="text-xs text-text-secondary block">
+                      {activeMode === "sandbox" ? "Sandbox Balance" : "Wallet Balance"}
+                    </span>
+                    {activeMode === "sandbox" && liveBalance > 0 && (
+                      <span className="text-[10px] text-text-muted">
+                        Live: ${liveBalance.toFixed(2)}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-base font-bold text-arcane-gold tabular-nums">
+                    {walletLoading && !wallet ? "..." : `$${displayedBalance.toFixed(2)}`}
                   </span>
-                </div>
+                </Link>
 
                 {/* Loyalty Badge */}
                 <div className="mt-2">
@@ -136,6 +160,15 @@ export default function UserMenu() {
 
               {/* Menu Items - Main */}
               <div className="p-2">
+                {profile?.role === "admin" && (
+                  <Link
+                    to="/admin"
+                    onClick={() => setIsOpen(false)}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-amber-300 font-semibold hover:bg-arcane-surface"
+                  >
+                    <HiOutlineBadgeCheck className="w-5 h-5" /> Admin Dashboard
+                  </Link>
+                )}
                 <Link
                   to={profile?.role === "admin" ? "/safety/review" : "/safety"}
                   onClick={() => setIsOpen(false)}

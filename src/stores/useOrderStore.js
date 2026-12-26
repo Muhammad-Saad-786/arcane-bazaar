@@ -2,7 +2,9 @@ import { watchRows } from "../lib/realtime";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 import { orderRequest, transitionOrder } from "../lib/orders";
-import { requestCardRefund } from "../lib/payments";
+import { requestCardRefund, triggerOrderEmail } from "../lib/payments";
+import useWalletStore from "./useWalletStore";
+import useAuthStore from "./useAuthStore";
 import toast from "react-hot-toast";
 
 let orderSubscription = null;
@@ -59,7 +61,12 @@ const useOrderStore = create((set, get) => ({
     if (get().submitting) return { success: false };
     set({ submitting: true });
     try {
-      return await orderRequest("place_wallet_order", args);
+      const result = await orderRequest("place_wallet_order", args);
+      if (result?.success && result?.orderId) {
+        void useWalletStore.getState().fetchWallet();
+        void triggerOrderEmail(result.orderId, "order_placed");
+      }
+      return result;
     } finally {
       set({ submitting: false });
     }
@@ -76,6 +83,7 @@ const useOrderStore = create((set, get) => ({
         });
         toast.success("Order cancelled and refund sent to your card.");
         get().fetchBuyerOrders(buyerId);
+        void useWalletStore.getState().fetchWallet();
         return { success: true };
       } catch (err) {
         const message = err?.message || "Unable to cancel card order.";
@@ -88,12 +96,17 @@ const useOrderStore = create((set, get) => ({
     if (result.success) {
       toast.success(
         {
-          confirm: "Delivery confirmed and payment released.",
+          confirm: "Delivery confirmed, payment released, and loyalty points earned!",
           cancel: "Order cancelled and wallet refunded.",
           dispute: "Dispute opened.",
         }[action],
       );
       get().fetchBuyerOrders(buyerId);
+      void useWalletStore.getState().fetchWallet();
+      if (action === "confirm") {
+        void useAuthStore.getState().fetchProfile(buyerId);
+        void triggerOrderEmail(id, "order_completed");
+      }
     }
     return result;
   },

@@ -1,0 +1,157 @@
+/* Dedicated /admin Enterprise Console tokens — strictly scoped to .admin-shell */
+.admin-shell {
+  --adm-bg: #0b0c10;
+  --adm-surface: #12141a;
+  --adm-elevated: #181b23;
+  --adm-hover: rgba(255, 255, 255, 0.045);
+  --adm-border: rgba(255, 255, 255, 0.085);
+  --adm-border-strong: rgba(255, 255, 255, 0.16);
+  --adm-text: #f4f4f5;
+  --adm-text-2: #a1a1aa;
+  --adm-text-3: #71717a;
+  --adm-accent: #f59e0b;
+  --adm-accent-fg: #111114;
+  --adm-accent-soft: rgba(245, 158, 11, 0.12);
+  --adm-success: #10b981;
+  --adm-success-soft: rgba(16, 185, 129, 0.12);
+  --adm-danger: #f43f5e;
+  --adm-danger-soft: rgba(244, 63, 94, 0.12);
+  --adm-info: #38bdf8;
+  --adm-info-soft: rgba(56, 189, 248, 0.12);
+
+  background: var(--adm-bg);
+  color: var(--adm-text);
+  color-scheme: dark;
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+}
+
+.admin-shell[data-theme="light"] {
+  --adm-bg: #f8fafc;
+  --adm-surface: #ffffff;
+  --adm-elevated: #f1f5f9;
+  --adm-hover: rgba(15, 23, 42, 0.04);
+  --adm-border: #e2e8f0;
+  --adm-border-strong: #cbd5e1;
+  --adm-text: #0f172a;
+  --adm-text-2: #475569;
+  --adm-text-3: #64748b;
+  --adm-accent: #d97706;
+  --adm-accent-fg: #ffffff;
+  --adm-accent-soft: rgba(217, 119, 6, 0.11);
+  --adm-success: #059669;
+  --adm-success-soft: rgba(5, 150, 105, 0.1);
+  --adm-danger: #e11d48;
+  --adm-danger-soft: rgba(225, 29, 72, 0.1);
+  --adm-info: #0284c7;
+  --adm-info-soft: rgba(2, 132, 199, 0.1);
+
+  color-scheme: light;
+}
+
+.adm-card {
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  border-radius: 12px;
+}
+
+.adm-input,
+.adm-select,
+.adm-textarea {
+  background: var(--adm-bg);
+  border: 1px solid var(--adm-border-strong);
+  border-radius: 8px;
+  color: var(--adm-text);
+  font-size: 13px;
+  padding: 7px 11px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.adm-input:focus,
+.adm-select:focus,
+.adm-textarea:focus {
+  border-color: var(--adm-accent);
+}
+
+.adm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--adm-border-strong);
+  background: var(--adm-surface);
+  color: var(--adm-text);
+  transition: background 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+}
+
+.adm-btn:hover:not(:disabled) {
+  background: var(--adm-hover);
+}
+
+.adm-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.adm-btn-primary {
+  background: var(--adm-accent);
+  color: var(--adm-accent-fg);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.adm-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  background: var(--adm-accent);
+}
+
+.adm-btn-danger {
+  background: var(--adm-danger-soft);
+  color: var(--adm-danger);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.adm-btn-danger:hover:not(:disabled) {
+  background: var(--adm-danger);
+  color: #ffffff;
+}
+
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.adm-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--adm-text-3);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--adm-border);
+  white-space: nowrap;
+}
+
+.adm-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--adm-border);
+  color: var(--adm-text);
+  vertical-align: middle;
+}
+
+.adm-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.adm-table tbody tr:hover {
+  background: var(--adm-hover);
+}

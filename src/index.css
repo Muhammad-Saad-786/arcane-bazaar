@@ -298,3 +298,118 @@ input:focus-visible {
   outline: none;
   box-shadow: none;
 }
+
+/* =====================================================================
+   Storefront & Buyer/Seller Dashboard Light Mode (keeps /admin isolated)
+   ===================================================================== */
+html[data-theme="light"] {
+  --color-arcane-dark: #f6f7fb;
+  --color-arcane-surface: #ffffff;
+  --color-arcane-elevated: #eef1f7;
+  --color-arcane-border: #d9dee8;
+  --color-arcane-gold: #d97706;
+  --color-arcane-gold-light: #b45309;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+  color-scheme: light;
+}
+
+html[data-theme="light"] ::-webkit-scrollbar-track {
+  background: #eef1f7;
+}
+html[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+html[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+html[data-theme="light"] body {
+  background-color: var(--color-arcane-dark);
+  color: var(--color-text-primary);
+}
+
+html[data-theme="light"] .input-glass,
+html[data-theme="light"] .safety-input {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+html[data-theme="light"] .btn-ghost {
+  color: #334155;
+  border-color: #cbd5e1;
+}
+html[data-theme="light"] .btn-ghost:hover {
+  color: #0f172a;
+}
+
+/* Remap legacy hardcoded dark surfaces & text inside storefront/workspaces only (never inside .admin-shell) */
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-\[\#111116\],
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-\[\#141319\],
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-\[\#141319\]\/50 {
+  background-color: #f6f7fb !important;
+}
+
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-\[\#15151b\],
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-\[\#18171E\],
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-\[\#19191f\],
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-\[\#1c1b22\],
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-\[\#1E1D24\] {
+  background-color: #ffffff !important;
+}
+
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-\[\#24232B\],
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-\[\#2A2932\] {
+  background-color: #e2e8f0 !important;
+}
+
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).border-\[\#2A2932\],
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).border-white\/10,
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).border-white\/5,
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).divide-white\/10 > :not(:first-child),
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).divide-white\/5 > :not(:first-child) {
+  border-color: #d9dee8 !important;
+}
+
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-white\/5,
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-black\/20,
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-black\/15,
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).bg-black\/25 {
+  background-color: rgba(15, 23, 42, 0.045) !important;
+}
+
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).hover\:bg-white\/5:hover {
+  background-color: rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).text-zinc-100,
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).text-zinc-200 {
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).text-zinc-300,
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).text-zinc-400 {
+  color: #475569 !important;
+}
+
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).text-white:not(.btn-primary):not(.bg-arcane-purple):not(.bg-arcane-gold):not(.bg-amber-400):not(.bg-amber-500):not(.bg-emerald-500):not(.bg-emerald-600):not(.bg-green-500):not(.bg-green-600):not(.bg-red-500):not(.bg-red-600):not(.bg-rose-500):not(.bg-rose-600):not(.bg-blue-500):not(.bg-blue-600):not(.bg-purple-600):not(.bg-gradient-to-br):not(.bg-gradient-to-r) {
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).hover\:text-white:hover {
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).text-amber-300,
+html[data-theme="light"] :not(.admin-shell):not(.admin-shell *).text-amber-200 {
+  color: #b45309 !important;
+}
+
+html[data-theme="light"] .glass-card,
+html[data-theme="light"] .glass-card-hover {
+  background-color: rgba(255, 255, 255, 0.92);
+  border-color: #d9dee8;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}

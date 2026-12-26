@@ -4,22 +4,65 @@ import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
 
 let notificationSubscription = null;
-
+let subscribedUserId = null;
+let reconciliationTimer = null;
+let focusCleanup = null;
 let request = 0;
+
 const inbox = (notifications) => ({
   notifications,
   unreadCount: notifications.filter((n) => !n.read).length,
 });
+
+function playNotificationChime() {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.05, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.19);
+    setTimeout(() => ctx.close().catch(() => {}), 250);
+  } catch {
+    // Ignore autoplay restrictions before user gesture.
+  }
+}
+
+function showLiveNotificationToast(newNotif) {
+  const title = newNotif.title || "New notification";
+  const detail = newNotif.message ? `${title} — ${newNotif.message}` : title;
+  toast(detail, {
+    id: `notif-${newNotif.id}`,
+    duration: 5000,
+    style: {
+      background: "#1E1D24",
+      color: "#fff",
+      border: "1px solid rgba(245, 158, 11, 0.45)",
+      fontSize: "13px",
+    },
+  });
+}
+
 const useNotificationStore = create((set, get) => ({
   notifications: [],
   unreadCount: 0,
   loading: false,
+  initializedForUser: null,
 
-  // Fetch initial notifications & calculate unread
-  fetchNotifications: async (userId) => {
+  fetchNotifications: async (userId, { silent = false } = {}) => {
     if (!userId) return;
     const current = ++request;
-    set({ loading: true });
+    const hadRows = get().initializedForUser === userId;
+    if (!silent && !hadRows) set({ loading: true });
     try {
       const { data, error } = await supabase
         .from("notifications")
@@ -29,8 +72,21 @@ const useNotificationStore = create((set, get) => ({
         .limit(50);
 
       if (error) throw error;
+      if (current !== request) return;
 
-      if (current === request) set({ ...inbox(data || []), loading: false });
+      const rows = data || [];
+      // If we reconciled in the background and caught a newly created unread notification
+      // that arrived while a socket was reconnecting, toast it cleanly once.
+      if (silent && hadRows) {
+        const prevIds = new Set(get().notifications.map((n) => n.id));
+        const fresh = rows.filter((n) => !prevIds.has(n.id) && !n.read);
+        if (fresh.length > 0 && fresh.length <= 3) {
+          fresh.forEach((item) => showLiveNotificationToast(item));
+          playNotificationChime();
+        }
+      }
+
+      set({ ...inbox(rows), loading: false, initializedForUser: userId });
     } catch (err) {
       if (current !== request) return;
       console.error("fetchNotifications error:", err);
@@ -38,9 +94,25 @@ const useNotificationStore = create((set, get) => ({
     }
   },
 
-  // Subscribe to live Postgres changes for incoming notifications
+  // Global app-level subscription: stays live across EVERY page until sign-out!
   subscribeToNotifications: (userId) => {
-    if (!userId || notificationSubscription) return;
+    if (!userId) return;
+    if (notificationSubscription && subscribedUserId === userId) return;
+
+    // If switching accounts, tear down old listener cleanly first.
+    if (notificationSubscription) {
+      get().unsubscribeFromNotifications();
+    }
+
+    subscribedUserId = userId;
+    get().fetchNotifications(userId, { silent: false });
+
+    // Ensure Realtime client carries the latest authenticated session JWT.
+    supabase.auth.getSession().then(({ data }) => {
+      if (data?.session?.access_token && typeof supabase.realtime?.setAuth === "function") {
+        supabase.realtime.setAuth(data.session.access_token);
+      }
+    });
 
     notificationSubscription = watchRows(
       supabase,
@@ -48,37 +120,68 @@ const useNotificationStore = create((set, get) => ({
       "user_id",
       userId,
       ({ eventType, new: newNotif }) => {
+        if (!newNotif?.id) return;
         const exists = get().notifications.some((n) => n.id === newNotif.id);
-        if (get().loading) get().fetchNotifications(userId);
         if (eventType === "UPDATE") {
-          if (exists)
+          if (exists) {
             set((state) =>
               inbox(state.notifications.map((n) => (n.id === newNotif.id ? newNotif : n))),
             );
+          } else {
+            get().fetchNotifications(userId, { silent: true });
+          }
           return;
         }
         if (exists) return;
-        set((state) => inbox([newNotif, ...state.notifications].slice(0, 50)));
-
-        toast(newNotif.title || "New notification received", {
-          style: {
-            background: "#1E1D24",
-            color: "#fff",
-            border: "1px solid #2A2932",
-          },
-        });
+        set((state) => ({
+          ...inbox([newNotif, ...state.notifications].slice(0, 50)),
+          initializedForUser: userId,
+        }));
+        showLiveNotificationToast(newNotif);
+        playNotificationChime();
       },
-      () => get().fetchNotifications(userId),
+      () => get().fetchNotifications(userId, { silent: true }),
     );
+
+    // Reconcile immediately when user returns to the tab or network reconnects, plus gentle 30s fallback.
+    if (typeof window !== "undefined") {
+      const onResume = () => {
+        if (document.visibilityState !== "hidden" && subscribedUserId === userId) {
+          get().fetchNotifications(userId, { silent: true });
+        }
+      };
+      window.addEventListener("focus", onResume);
+      window.addEventListener("online", onResume);
+      document.addEventListener("visibilitychange", onResume);
+      focusCleanup = () => {
+        window.removeEventListener("focus", onResume);
+        window.removeEventListener("online", onResume);
+        document.removeEventListener("visibilitychange", onResume);
+      };
+      reconciliationTimer = window.setInterval(() => {
+        if (document.visibilityState !== "hidden" && subscribedUserId === userId) {
+          get().fetchNotifications(userId, { silent: true });
+        }
+      }, 30_000);
+    }
   },
 
   unsubscribeFromNotifications: () => {
     ++request;
-    set({ ...inbox([]), loading: false });
+    subscribedUserId = null;
     if (notificationSubscription) {
       notificationSubscription();
       notificationSubscription = null;
     }
+    if (reconciliationTimer) {
+      clearInterval(reconciliationTimer);
+      reconciliationTimer = null;
+    }
+    if (focusCleanup) {
+      focusCleanup();
+      focusCleanup = null;
+    }
+    set({ ...inbox([]), loading: false, initializedForUser: null });
   },
 
   markAsRead: async (id) => {
@@ -108,8 +211,7 @@ const useNotificationStore = create((set, get) => ({
         .eq("user_id", userId)
         .eq("read", false);
       if (error) throw error;
-      if (get().notifications[0]?.user_id === userId)
-        await get().fetchNotifications(userId);
+      set((state) => inbox(state.notifications.map((n) => ({ ...n, read: true }))));
       toast.success("All notifications marked as read");
     } catch (err) {
       console.error("markAllAsRead error:", err);
@@ -146,8 +248,7 @@ const useNotificationStore = create((set, get) => ({
     try {
       const { error } = await supabase.from("notifications").delete().eq("user_id", userId);
       if (error) throw error;
-      if (get().notifications[0]?.user_id === userId)
-        await get().fetchNotifications(userId);
+      set({ ...inbox([]) });
       toast.success("All notifications cleared");
     } catch (err) {
       console.error("deleteAll error:", err);

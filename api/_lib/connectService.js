@@ -322,12 +322,14 @@ export function createConnectService({
       );
     } catch (stripeErr) {
       // Phase 2 rollback: restore reserved funds back to seller's mode-isolated wallet!
-      await admin
-        .rpc("payments_fail_seller_payout", {
+      try {
+        await admin.rpc("payments_fail_seller_payout", {
           p_payout_id: reserved.payout_id,
           p_error: stripeErr?.message || "Stripe transfer failed",
-        })
-        .catch(() => {});
+        });
+      } catch {
+        // Best-effort rollback
+      }
 
       const err = new Error(
         "Stripe payout transfer failed. Your wallet balance has been restored.",

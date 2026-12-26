@@ -26,8 +26,10 @@ import {
 import Logo from "../shared/Logo";
 import LanguageSelector from "../ui/LanguageSelector";
 import CurrencySelector from "../ui/CurrencySelector";
+import ThemeToggle from "../ui/ThemeToggle";
 import SmartSearch from "../search/SmartSearch";
 import useAuthStore from "../../stores/useAuthStore";
+import useNotificationStore from "../../stores/useNotificationStore";
 import { useT } from "../../stores/useLanguageStore";
 const buyer = [
   [
@@ -71,6 +73,7 @@ export default function Workspace({ merchant = false }) {
     navigate = useNavigate(),
     { pathname } = useLocation();
   const { profile, signOut } = useAuthStore();
+  const unreadNotifications = useNotificationStore((s) => s.unreadCount);
   const [drawer, setDrawer] = useState(false);
   const groups = merchant ? seller : buyer;
   const prefix = merchant ? "/seller-dashboard" : "/dashboard";
@@ -117,12 +120,22 @@ export default function Workspace({ merchant = false }) {
             <div className="hidden sm:block">
               <CurrencySelector />
             </div>
+            <ThemeToggle />
             <Link
-              className="p-2 text-zinc-300"
-              aria-label={t("Notifications")}
+              className="relative p-2 text-zinc-300 hover:text-white"
+              aria-label={
+                unreadNotifications > 0
+                  ? `${t("Notifications")} (${unreadNotifications})`
+                  : t("Notifications")
+              }
               to="/dashboard/notifications"
             >
               <Bell size={18} />
+              {unreadNotifications > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-400 text-[#141319] text-[10px] font-bold flex items-center justify-center leading-none">
+                  {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                </span>
+              )}
             </Link>
             {merchant && (
               <Link

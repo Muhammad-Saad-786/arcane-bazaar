@@ -19,6 +19,7 @@ import {
   getPaymentConfig,
   placeSandboxWalletOrder,
   startCardCheckout,
+  triggerOrderEmail,
 } from "../lib/payments";
 import useAuthStore from "../stores/useAuthStore";
 import useWalletStore from "../stores/useWalletStore";
@@ -176,7 +177,7 @@ export default function Checkout() {
     if (isSandbox) {
       setCardSubmitting(true);
       try {
-        await placeSandboxWalletOrder({
+        const res = await placeSandboxWalletOrder({
           listingId,
           packageIndex: option ? packageIndex : null,
           packageLabel: option ? String(option.amount) : null,
@@ -185,6 +186,7 @@ export default function Checkout() {
         });
         clearCheckoutKey(checkoutScope);
         fetchWallet();
+        if (res?.orderId) void triggerOrderEmail(res.orderId, "order_placed");
         navigate("/dashboard/orders", { replace: true });
       } catch (err) {
         setFailure(err?.message || "Sandbox wallet checkout failed.");
