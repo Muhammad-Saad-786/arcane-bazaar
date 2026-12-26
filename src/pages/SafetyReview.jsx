@@ -4,15 +4,18 @@ import { Link } from "react-router-dom";
 import { HiOutlineRefresh, HiOutlineShieldCheck } from "react-icons/hi";
 import toast from "react-hot-toast";
 import { safetyRequest, useSafety } from "../lib/useSafety";
+import { requestCardRefund } from "../lib/payments";
 import { reasons } from "../lib/safety";
 import { StatementList } from "../components/safety/StatementList";
 import OrderProof from "../components/dashboard/OrderProof";
+import AdminPaymentsPanel from "../components/safety/AdminPaymentsPanel";
 
 const tabs = {
   reports: "Reports",
   disputes: "Wallet disputes",
   holds: "Listing holds",
   appeals: "Appeals",
+  payments: "Payments",
 };
 function Case({ item, view, reload }) {
   const [action, setAction] = useState(""),
@@ -47,19 +50,34 @@ function Case({ item, view, reload }) {
     }
     setPending(true);
     const args = { p_action: action, p_note: note.trim() };
-    const result = appeal
-      ? await safetyRequest("decide_appeal", {
-          p_id: item.id,
-          p_lift: action === "lift",
-          p_note: note.trim(),
-        })
-      : dispute
-        ? await safetyRequest("resolve_wallet_dispute", {
-            ...args,
-            p_order: item.id,
-            p_seen: dispute.statements.length,
+    let result;
+    if (dispute && action === "refund" && item.payment_method === "card") {
+      try {
+        await requestCardRefund({
+          orderId: item.id,
+          kind: "dispute_refund",
+          reason: note.trim(),
+          seenStatements: dispute.statements.length,
+        });
+        result = { data: true };
+      } catch (err) {
+        result = { error: err?.message || "Stripe card refund failed." };
+      }
+    } else {
+      result = appeal
+        ? await safetyRequest("decide_appeal", {
+            p_id: item.id,
+            p_lift: action === "lift",
+            p_note: note.trim(),
           })
-        : await safetyRequest("review_safety_report", { ...args, p_id: item.id });
+        : dispute
+          ? await safetyRequest("resolve_wallet_dispute", {
+              ...args,
+              p_order: item.id,
+              p_seen: dispute.statements.length,
+            })
+          : await safetyRequest("review_safety_report", { ...args, p_id: item.id });
+    }
     setPending(false);
     if (result.error) {
       setError(result.error);
@@ -74,7 +92,13 @@ function Case({ item, view, reload }) {
       <div className="flex justify-between gap-3 flex-wrap text-xs text-text-secondary">
         <span className="text-amber-300 font-semibold uppercase tracking-wide">
           {appeal ? "Appeal" : dispute ? "Order" : "Report"} #{item.id.slice(0, 8)} &middot;{" "}
-          {dispute ? "$" + amount + " USD" : item.kind}
+          {dispute
+            ? "$" +
+              amount +
+              " USD" +
+              (item.payment_method === "card" ? " · Card" : " · Wallet") +
+              (item.payment_mode === "sandbox" ? " (Sandbox)" : "")
+            : item.kind}
         </span>
         <span>{new Date(item.created_at).toLocaleString()}</span>
       </div>
@@ -243,10 +267,13 @@ export default function SafetyReview() {
 function Queue() {
   const [view, setView] = useState("reports"),
     [offset, setOffset] = useState(0);
-  const { data, error, loading, reload } = useSafety("safety_queue", {
-    p_view: view,
-    p_offset: offset,
-  });
+  const { data, error, loading, reload } = useSafety(
+    view === "payments" ? "" : "safety_queue",
+    {
+      p_view: view,
+      p_offset: offset,
+    },
+  );
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 space-y-5">
       <Link to="/safety" className="text-sm text-text-muted">
@@ -254,13 +281,15 @@ function Queue() {
       </Link>
       <div className="flex justify-between gap-3 items-center">
         <h1 className="text-3xl font-bold font-display">Review queue</h1>
-        <button
-          onClick={reload}
-          className="inline-flex items-center gap-1 text-sm text-amber-300"
-        >
-          <HiOutlineRefresh />
-          Refresh
-        </button>
+        {view !== "payments" && (
+          <button
+            onClick={reload}
+            className="inline-flex items-center gap-1 text-sm text-amber-300"
+          >
+            <HiOutlineRefresh />
+            Refresh
+          </button>
+        )}
       </div>
       <div className="flex flex-wrap gap-2">
         {Object.entries(tabs).map(([key, label]) => (
@@ -277,7 +306,9 @@ function Queue() {
           </button>
         ))}
       </div>
-      {loading ? (
+      {view === "payments" ? (
+        <AdminPaymentsPanel />
+      ) : loading ? (
         <p role="status">Loading cases...</p>
       ) : error ? (
         <p role="alert" className="text-amber-200">
@@ -293,14 +324,16 @@ function Queue() {
           .slice(0, 10)
           .map((item) => <Case key={item.id} item={item} view={view} reload={reload} />)
       )}
-      <div className="flex justify-between text-sm text-amber-300">
-        {offset > 0 && (
-          <button onClick={() => setOffset(offset - 10)}>Previous cases</button>
-        )}
-        {data?.length > 10 && (
-          <button onClick={() => setOffset(offset + 10)}>More cases</button>
-        )}
-      </div>
+      {view !== "payments" && (
+        <div className="flex justify-between text-sm text-amber-300">
+          {offset > 0 && (
+            <button onClick={() => setOffset(offset - 10)}>Previous cases</button>
+          )}
+          {data?.length > 10 && (
+            <button onClick={() => setOffset(offset + 10)}>More cases</button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

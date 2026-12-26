@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
+import { HelmetProvider } from "react-helmet-async";
 import { createServer } from "vite";
 
 const server = await createServer({
@@ -24,7 +25,11 @@ try {
   const seed = (state) => Object.assign(store.getInitialState(), state);
   const screen = async (file) =>
     renderToStaticMarkup(
-      createElement(MemoryRouter, null, createElement(await load(file))),
+      createElement(
+        HelmetProvider,
+        null,
+        createElement(MemoryRouter, null, createElement(await load(file))),
+      ),
     );
   seed({ user: { id: "local" }, assurance: { level: "aal1", factors: [] } });
   const settings = await screen("components/auth/AccountSecurity.jsx");
@@ -38,8 +43,12 @@ try {
   );
   seed({ assurance: { level: "aal2", factors: [{ id: "local", name: "My phone" }] } });
   assert.match(await screen("components/auth/AccountSecurity.jsx"), /My phone/);
-  assert.match(await screen("pages/SafetyReview.jsx"), /Appeals/);
-  console.log("Account security screen checks passed");
+  const staffReview = await screen("pages/SafetyReview.jsx");
+  assert.match(staffReview, /Appeals/);
+  assert.match(staffReview, /Payments/);
+  assert.match(await screen("pages/payment/PaymentCancel.jsx"), /Payment Cancelled/);
+  assert.match(await screen("pages/payment/PaymentFailed.jsx"), /Payment Failed/);
+  console.log("Account security & payment screen checks passed");
 } finally {
   await server.close();
 }

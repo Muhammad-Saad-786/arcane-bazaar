@@ -5,7 +5,11 @@ export default function OrderProgress({ order }) {
   const progress = steps.indexOf(order.status);
   if (order.status === "disputed")
     return (
-      <p className="text-sm text-amber-300">Dispute open. Payment release is paused.</p>
+      <p className="text-sm text-amber-300">
+        {order.escrow_hold_reason === "stripe_chargeback"
+          ? "Stripe payment dispute hold active. Escrow release is frozen."
+          : "Dispute open. Payment release is paused."}
+      </p>
     );
   if (order.status === "cancelled")
     return (

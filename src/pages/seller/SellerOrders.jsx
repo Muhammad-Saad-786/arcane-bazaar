@@ -371,6 +371,13 @@ export default function SellerOrders() {
                           {order.escrow_status?.replace(/_/g, " ") || "Unknown"}
                         </span>
                       </span>
+
+                      {order.payment_method && (
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-zinc-300 capitalize">
+                          {order.payment_method === "card" ? "Card" : order.payment_method}
+                          {order.payment_mode === "sandbox" ? " · Sandbox" : ""}
+                        </span>
+                      )}
                     </div>
 
                     {/* Exact Timestamp Display */}
@@ -443,6 +450,12 @@ export default function SellerOrders() {
                         <span className="text-base sm:text-lg font-extrabold text-arcane-gold block">
                           ${order.amount}
                         </span>
+                        {order.seller_net_amount != null && Number(order.platform_fee_amount) > 0 && (
+                          <span className="text-[10px] text-emerald-400 block">
+                            Net ${Number(order.seller_net_amount).toFixed(2)} (
+                            {Math.round(Number(order.platform_fee_rate || 0) * 100)}% fee)
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>

@@ -8,7 +8,9 @@ export default function SEO({ title, description, image }) {
   const desc =
     description ||
     "Compare gaming accounts, currency, top-ups, items and boosting services from independent sellers.";
-  const img = new URL(image || "/logos/zaza-logomark.png", window.location.origin).href;
+  const origin =
+    typeof window !== "undefined" ? window.location.origin : "https://zazastore.games";
+  const img = new URL(image || "/logos/zaza-logomark.png", origin).href;
 
   return (
     <Helmet>

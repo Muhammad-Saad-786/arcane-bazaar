@@ -15,6 +15,10 @@ const messages = {
   "Price changed": "The price changed. Review the latest offer before paying.",
   "Out of stock": "This offer is out of stock.",
   "Seller wallet unavailable": "The seller cannot receive wallet payments yet.",
+  "Chargeback hold active":
+    "This order is frozen due to an active payment dispute and cannot be modified.",
+  "Card refund required":
+    "Card orders are refunded directly back to your payment card.",
 };
 
 export async function orderRequest(name, args) {

@@ -1,6 +1,7 @@
 import { listingFields } from "../lib/listingFields";
 import { sellerReport } from "../lib/sellerReports";
 import { transitionOrder, orderRequest } from "../lib/orders";
+import { requestCardRefund } from "../lib/payments";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 import useAuthStore from "./useAuthStore";
@@ -168,6 +169,25 @@ const useSellerStore = create((set, get) => ({
   },
 
   changeOrder: async (orderId, action, values) => {
+    const existing = get().orders.find((o) => o.id === orderId);
+    if (action === "cancel" && existing?.payment_method === "card") {
+      try {
+        await requestCardRefund({
+          orderId,
+          kind: "cancel",
+          reason: values?.p_reason || "Cancelled by seller",
+        });
+        toast.success("Order cancelled and card refunded to buyer");
+        get().fetchOrders();
+        get().fetchStats();
+        return { success: true };
+      } catch (err) {
+        const message = err?.message || "Unable to cancel and refund card order.";
+        toast.error(message);
+        return { success: false, message };
+      }
+    }
+
     const result = await transitionOrder(orderId, action, values);
     if (result.success) {
       toast.success(

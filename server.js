@@ -1,12 +1,42 @@
 import express from "express";
 import cors from "cors";
 import fetch from "node-fetch";
+import { loadLocalEnv } from "./api/_lib/env.js";
+import paymentConfigHandler from "./api/payments/config.js";
+import checkoutHandler from "./api/payments/checkout.js";
+import depositHandler from "./api/payments/deposit.js";
+import refundHandler from "./api/payments/refund.js";
+import connectHandler from "./api/payments/connect.js";
+import adminPaymentsHandler from "./api/payments/admin.js";
+import stripeWebhookHandler from "./api/stripe/webhook.js";
+
+loadLocalEnv();
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+app.disable("x-powered-by");
 
-app.post("/api/check-player", async (req, res) => {
+// Mount raw-body Stripe webhook BEFORE express.json() so signature verification receives exact bytes.
+app.post(
+  "/api/stripe/webhook",
+  express.raw({ type: "application/json", limit: "512kb" }),
+  (req, res) => {
+    if (Buffer.isBuffer(req.body)) req.rawBody = req.body;
+    return stripeWebhookHandler(req, res);
+  },
+);
+
+app.use(express.json({ limit: "64kb" }));
+
+// Secure payment routes manage their own strict origin allowlist & security headers.
+app.all("/api/payments/config", (req, res) => paymentConfigHandler(req, res));
+app.all("/api/payments/checkout", (req, res) => checkoutHandler(req, res));
+app.all("/api/payments/deposit", (req, res) => depositHandler(req, res));
+app.all("/api/payments/refund", (req, res) => refundHandler(req, res));
+app.all("/api/payments/connect", (req, res) => connectHandler(req, res));
+app.all("/api/payments/admin", (req, res) => adminPaymentsHandler(req, res));
+
+// Existing MLBB player lookup proxy
+app.post("/api/check-player", cors(), async (req, res) => {
   try {
     const { userId, zoneId } = req.body;
 
@@ -18,7 +48,6 @@ app.post("/api/check-player", async (req, res) => {
 
     console.log(`Checking player: ${userId} (${zoneId})`);
 
-    // Try with different payload format
     const response = await fetch("https://order-sa.codashop.com/validate", {
       method: "POST",
       headers: {
@@ -43,12 +72,8 @@ app.post("/api/check-player", async (req, res) => {
     });
 
     const data = await response.json();
-    console.log("Codashop response:", JSON.stringify(data, null, 2));
 
-    // If first attempt fails, try alternative format
     if (data.errorCode === "1003" || data.success === false) {
-      console.log("Trying alternative payload format...");
-
       const response2 = await fetch("https://order-sa.codashop.com/validate", {
         method: "POST",
         headers: {
@@ -71,8 +96,6 @@ app.post("/api/check-player", async (req, res) => {
       });
 
       const data2 = await response2.json();
-      console.log("Codashop response (alt):", JSON.stringify(data2, null, 2));
-
       return res.json(data2);
     }
 
@@ -83,7 +106,7 @@ app.post("/api/check-player", async (req, res) => {
   }
 });
 
-const PORT = 3001;
+const PORT = Number(process.env.PORT || 3001);
 app.listen(PORT, () => {
-  console.log(`Proxy server running on http://localhost:${PORT}`);
+  console.log(`API & payment server running on http://localhost:${PORT}`);
 });

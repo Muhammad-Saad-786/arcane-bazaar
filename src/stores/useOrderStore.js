@@ -2,6 +2,7 @@ import { watchRows } from "../lib/realtime";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 import { orderRequest, transitionOrder } from "../lib/orders";
+import { requestCardRefund } from "../lib/payments";
 import toast from "react-hot-toast";
 
 let orderSubscription = null;
@@ -65,6 +66,24 @@ const useOrderStore = create((set, get) => ({
   },
 
   changeOrder: async (id, buyerId, action, values) => {
+    const existing = get().orders.find((o) => o.id === id);
+    if (action === "cancel" && existing?.payment_method === "card") {
+      try {
+        await requestCardRefund({
+          orderId: id,
+          kind: "cancel",
+          reason: values?.p_reason || "Cancelled by buyer",
+        });
+        toast.success("Order cancelled and refund sent to your card.");
+        get().fetchBuyerOrders(buyerId);
+        return { success: true };
+      } catch (err) {
+        const message = err?.message || "Unable to cancel card order.";
+        toast.error(message);
+        return { success: false, message };
+      }
+    }
+
     const result = await transitionOrder(id, action, values);
     if (result.success) {
       toast.success(

@@ -1,5 +1,9 @@
 User-agent: *
-
 Allow: /
+Disallow: /dashboard/
+Disallow: /seller-dashboard/
+Disallow: /checkout/
+Disallow: /verify/
+Disallow: /auth/
 
-Sitemap: https://zaza-store-three.vercel.app/sitemap.xml
+Sitemap: https://zazastore.games/sitemap.xml

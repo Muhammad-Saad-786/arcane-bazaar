@@ -255,6 +255,13 @@ export default function Orders() {
                           {order.escrow_status?.replace(/_/g, " ") || "Unknown"}
                         </strong>
                       </span>
+
+                      {order.payment_method && (
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-zinc-300 capitalize">
+                          {order.payment_method === "card" ? "Card" : order.payment_method}
+                          {order.payment_mode === "sandbox" ? " · Sandbox" : ""}
+                        </span>
+                      )}
                     </div>
 
                     <div className="text-xs text-text-muted">
@@ -422,7 +429,9 @@ export default function Orders() {
                         onClick={() => {
                           if (
                             window.confirm(
-                              "Cancel this order and return the funds to your wallet?",
+                              order.payment_method === "card"
+                                ? "Cancel this order and refund the full amount back to your payment card?"
+                                : "Cancel this order and return the funds to your wallet?",
                             )
                           ) {
                             changeOrder(order.id, user.id, "cancel", {

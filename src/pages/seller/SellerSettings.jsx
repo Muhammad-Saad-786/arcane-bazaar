@@ -1,5 +1,6 @@
 import { useT } from "../../stores/useLanguageStore";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   HiOutlineCreditCard,
@@ -15,6 +16,7 @@ import toast from "react-hot-toast";
 
 export default function SellerSettings() {
   const t = useT();
+  const navigate = useNavigate();
   const { profile, updateProfile } = useAuthStore();
   const { toggleVacationMode } = useSellerStore();
   const [deliveryTime, setDeliveryTime] = useState(profile?.delivery_time || "30");
@@ -80,9 +82,9 @@ export default function SellerSettings() {
           variant="gold"
           size="sm"
           className="mt-4"
-          onClick={() => toast.success("Payment settings coming soon")}
+          onClick={() => navigate("/seller-dashboard/revenue")}
         >
-          Edit Payment Methods
+          Manage Stripe Payouts
         </Button>
       </GlassCard>
 

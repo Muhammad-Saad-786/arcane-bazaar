@@ -41,6 +41,9 @@ const SellAccount = lazy(() => import("./pages/sell/SellAccount"));
 const ListingDetail = lazy(() => import("./pages/ListingDetail"));
 const PublicSellerProfile = lazy(() => import("./pages/PublicSellerProfile"));
 const Checkout = lazy(() => import("./pages/Checkout"));
+const PaymentSuccess = lazy(() => import("./pages/payment/PaymentSuccess"));
+const PaymentFailed = lazy(() => import("./pages/payment/PaymentFailed"));
+const PaymentCancel = lazy(() => import("./pages/payment/PaymentCancel"));
 
 const DashboardLayout = lazy(() => import("./components/dashboard/DashboardLayout"));
 const Orders = lazy(() => import("./pages/dashboard/Orders"));
@@ -106,6 +109,30 @@ function App() {
                     element={
                       <ProtectedRoute>
                         <Checkout />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/payment/success"
+                    element={
+                      <ProtectedRoute>
+                        <PaymentSuccess />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/payment/failed"
+                    element={
+                      <ProtectedRoute>
+                        <PaymentFailed />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/payment/cancel"
+                    element={
+                      <ProtectedRoute>
+                        <PaymentCancel />
                       </ProtectedRoute>
                     }
                   />

@@ -1,10 +1,25 @@
 import { useT } from "../stores/useLanguageStore";
 import { listingFields } from "../lib/listingFields";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, BadgeCheck, Clock, LockKeyhole, Wallet } from "lucide-react";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Clock,
+  CreditCard,
+  LockKeyhole,
+  ShieldCheck,
+  Wallet,
+} from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { available, deliveryLabel } from "../lib/catalog";
+import {
+  clearCheckoutKey,
+  getOrCreateCheckoutKey,
+  getPaymentConfig,
+  placeSandboxWalletOrder,
+  startCardCheckout,
+} from "../lib/payments";
 import useAuthStore from "../stores/useAuthStore";
 import useWalletStore from "../stores/useWalletStore";
 import useOrderStore from "../stores/useOrderStore";
@@ -33,7 +48,37 @@ export default function Checkout() {
   const [failure, setFailure] = useState("");
   const [retry, setRetry] = useState(0);
   const [agreed, setAgreed] = useState(false);
-  const [key] = useState(() => crypto.randomUUID());
+  const [paymentMethod, setPaymentMethod] = useState("wallet");
+  const [paymentConfig, setPaymentConfig] = useState({
+    cardEnabled: false,
+    walletEnabled: true,
+    mode: "sandbox",
+    threeDSPolicy: "automatic",
+  });
+  const [loadingConfig, setLoadingConfig] = useState(true);
+  const [cardSubmitting, setCardSubmitting] = useState(false);
+  const checkoutScope = `${listingId}:${packageIndex}`;
+  const [keyRevision, setKeyRevision] = useState(0);
+  const key = useMemo(
+    () => getOrCreateCheckoutKey(checkoutScope),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [checkoutScope, keyRevision],
+  );
+
+  useEffect(() => {
+    let active = true;
+    getPaymentConfig().then((cfg) => {
+      if (!active) return;
+      setPaymentConfig(cfg);
+      if (cfg.cardEnabled) {
+        setPaymentMethod((prev) => (prev === "wallet" ? "card" : prev));
+      }
+      setLoadingConfig(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -78,12 +123,76 @@ export default function Checkout() {
     (!hasPackages || option) &&
     Number.isFinite(amount) &&
     amount > 0;
-  const balance = wallet?.user_id === user.id ? Number(wallet.balance) : null;
+  const isSandbox = paymentConfig.cardEnabled && paymentConfig.mode === "sandbox";
+  const balance =
+    wallet?.user_id === user.id
+      ? Number(isSandbox ? (wallet.sandbox_balance ?? 0) : wallet.balance)
+      : null;
   const funded = balance !== null && balance >= amount;
   const usd = (value) => formatPrice(value, "USD") + " USD";
+  const isCard = paymentMethod === "card";
+  const isBusy = submitting || cardSubmitting;
+  const canPay =
+    !isBusy &&
+    agreed &&
+    valid &&
+    (isCard ? paymentConfig.cardEnabled && !loadingConfig : funded && !loadingWallet);
 
   async function purchase() {
-    if (submitting || !agreed || !funded || !valid) return;
+    if (!canPay) return;
+    setFailure("");
+
+    if (isCard) {
+      setCardSubmitting(true);
+      try {
+        const result = await startCardCheckout({
+          listingId,
+          packageIndex: option ? packageIndex : null,
+          packageLabel: option ? String(option.amount) : null,
+          expectedPrice: amount,
+          checkoutKey: key,
+        });
+        if (result?.alreadyOrdered) {
+          clearCheckoutKey(checkoutScope);
+          navigate("/dashboard/orders", { replace: true });
+          return;
+        }
+        if (result?.url) {
+          window.location.assign(result.url);
+          return;
+        }
+        throw new Error("Could not open secure Stripe checkout.");
+      } catch (err) {
+        if (err?.code === "SESSION_EXPIRED" || err?.status === 409) {
+          clearCheckoutKey(checkoutScope);
+          setKeyRevision((n) => n + 1);
+        }
+        setFailure(err?.message || "Card checkout could not be started.");
+        setCardSubmitting(false);
+      }
+      return;
+    }
+
+    if (isSandbox) {
+      setCardSubmitting(true);
+      try {
+        await placeSandboxWalletOrder({
+          listingId,
+          packageIndex: option ? packageIndex : null,
+          packageLabel: option ? String(option.amount) : null,
+          expectedPrice: amount,
+          checkoutKey: key,
+        });
+        clearCheckoutKey(checkoutScope);
+        fetchWallet();
+        navigate("/dashboard/orders", { replace: true });
+      } catch (err) {
+        setFailure(err?.message || "Sandbox wallet checkout failed.");
+        setCardSubmitting(false);
+      }
+      return;
+    }
+
     const result = await createOrder({
       p_listing: listingId,
       p_package: option ? packageIndex : null,
@@ -92,6 +201,7 @@ export default function Checkout() {
       p_key: key,
     });
     if (result.success) {
+      clearCheckoutKey(checkoutScope);
       fetchWallet();
       navigate("/dashboard/orders", { replace: true });
     } else setFailure(result.message);
@@ -202,33 +312,97 @@ export default function Checkout() {
                 ))}
               </div>
             </div>
-            <div className="glass-card p-5 text-sm">
-              <h2 className="font-bold flex gap-2 items-center text-lg">
-                <Wallet size={19} /> Arcane Wallet
-              </h2>
-              <p className="mt-3 text-text-secondary">
-                Available balance &nbsp;{" "}
-                {loadingWallet
-                  ? "Loading..."
-                  : balance === null
-                    ? "Unavailable"
-                    : usd(balance)}
-              </p>
-              {!loadingWallet &&
+            <div className="glass-card p-5 text-sm space-y-4">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h2 className="font-bold flex gap-2 items-center text-lg">
+                  <LockKeyhole size={18} /> Payment Method
+                </h2>
+                {paymentConfig.cardEnabled && paymentConfig.mode === "sandbox" && (
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                    Sandbox Mode
+                  </span>
+                )}
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Payment method">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={isCard}
+                  disabled={!paymentConfig.cardEnabled && !loadingConfig}
+                  onClick={() => setPaymentMethod("card")}
+                  className={`p-4 rounded-xl border text-left transition-all ${
+                    isCard
+                      ? "border-amber-400 bg-amber-400/10 text-white"
+                      : "border-white/10 bg-black/20 text-text-secondary hover:border-white/25"
+                  } ${!paymentConfig.cardEnabled && !loadingConfig ? "opacity-50 cursor-not-allowed" : ""}`}
+                >
+                  <div className="flex items-center gap-2 font-semibold text-white">
+                    <CreditCard size={18} className="text-amber-300" />
+                    Credit / Debit Card
+                  </div>
+                  <p className="mt-1.5 text-xs text-text-secondary">
+                    {loadingConfig
+                      ? "Checking card checkout..."
+                      : paymentConfig.cardEnabled
+                        ? "Pay directly without depositing first · 3D Secure"
+                        : "Card checkout is currently unavailable"}
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!isCard}
+                  onClick={() => setPaymentMethod("wallet")}
+                  className={`p-4 rounded-xl border text-left transition-all ${
+                    !isCard
+                      ? "border-amber-400 bg-amber-400/10 text-white"
+                      : "border-white/10 bg-black/20 text-text-secondary hover:border-white/25"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-semibold text-white">
+                    <Wallet size={18} className="text-amber-300" />
+                    Arcane Wallet
+                  </div>
+                  <p className="mt-1.5 text-xs text-text-secondary">
+                    Balance:{" "}
+                    {loadingWallet
+                      ? "Loading..."
+                      : balance === null
+                        ? "Unavailable"
+                        : usd(balance)}
+                  </p>
+                </button>
+              </div>
+
+              {isCard ? (
+                <div className="flex items-start gap-2.5 text-xs text-text-secondary pt-1">
+                  <ShieldCheck size={16} className="text-emerald-400 shrink-0 mt-0.5" />
+                  <p>
+                    Processed securely via Stripe Checkout with 3D Secure authentication.
+                    Funds are held in TradeShield escrow until you confirm delivery.
+                  </p>
+                </div>
+              ) : (
+                !loadingWallet &&
                 (walletError || balance === null ? (
-                  <button className="text-amber-300 underline mt-2" onClick={fetchWallet}>
+                  <button className="text-amber-300 underline" onClick={fetchWallet}>
                     Retry wallet
                   </button>
                 ) : (
                   !funded && (
-                    <p className="text-amber-300 mt-2">
-                      You need another {usd(amount - balance)} to place this order.
+                    <p className="text-amber-300">
+                      You need another {usd(amount - balance)} in your{" "}
+                      {isSandbox ? "sandbox " : ""}wallet.{" "}
+                      <Link className="underline" to="/dashboard/wallet">
+                        Deposit funds
+                      </Link>{" "}
+                      or select Credit / Debit Card above to pay directly.
                     </p>
                   )
-                ))}
-              <p className="mt-3 text-text-muted">
-                Card payments and wallet deposits are currently unavailable.
-              </p>
+                ))
+              )}
             </div>
           </div>
           <aside className="glass-card p-5 lg:sticky lg:top-32">
@@ -245,8 +419,9 @@ export default function Checkout() {
               )}
             </div>
             <p className="text-sm text-text-secondary">
-              Your wallet is debited when you order. Confirm delivery only after checking
-              your purchase. You can cancel before the seller accepts.
+              {isCard
+                ? "Your card payment is verified by Stripe and held in TradeShield escrow. Confirm delivery only after checking your purchase."
+                : "Your wallet is debited when you order. Confirm delivery only after checking your purchase. You can cancel before the seller accepts."}
             </p>
             <label className="flex items-start gap-3 text-sm py-5">
               <input
@@ -260,11 +435,17 @@ export default function Checkout() {
             <Button
               variant="gold"
               className="w-full"
-              disabled={submitting || !agreed || !funded || loadingWallet}
+              disabled={!canPay}
               onClick={purchase}
             >
               <LockKeyhole size={17} />
-              {submitting ? "Placing order..." : "Pay " + usd(amount)}
+              {cardSubmitting
+                ? "Opening Stripe Checkout..."
+                : submitting
+                  ? "Placing order..."
+                  : isCard
+                    ? "Pay by Card · " + usd(amount)
+                    : "Pay " + usd(amount)}
             </Button>
           </aside>
         </div>
