@@ -91,7 +91,10 @@ export default function Safety() {
         description="How to report suspicious activity, protect your account and handle an order dispute."
       />
       {profile?.banned && <Appeal key={user.id} />}
-      <header className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#29223a] via-[#1c1b24] to-[#19191f] p-6 sm:p-9 relative overflow-hidden">
+      <header
+        data-surface="dark"
+        className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#29223a] via-[#1c1b24] to-[#19191f] p-6 sm:p-9 relative overflow-hidden"
+      >
         <HiOutlineShieldCheck
           aria-hidden="true"
           className="absolute size-64 -right-6 top-0 -rotate-12 text-violet-300/10 hidden sm:block"

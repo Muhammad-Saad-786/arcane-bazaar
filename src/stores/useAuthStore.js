@@ -1,22 +1,32 @@
-import { readAssurance } from "../lib/assurance";
+import {
+  decodeJwtAal,
+  extractVerifiedTotpFactors,
+  hasStoredRefreshSession,
+  isJwtUnexpired,
+  readAssurance,
+  resolveAuthTransition,
+} from "../lib/assurance";
 import { create } from "zustand";
 import { verifiedSeller } from "../lib/safety";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
 
+const AUTH_STORAGE_KEY = "zaza-auth-token";
 let assuranceRequest = 0;
+let pendingCheckTimer = null;
 
-function decodeJwtAal(accessToken) {
-  try {
-    const part = String(accessToken || "").split(".")[1];
-    if (!part) return null;
-    const base64 = part.replaceAll("-", "+").replaceAll("_", "/");
-    const pad = "=".repeat((4 - (base64.length % 4)) % 4);
-    const json = JSON.parse(atob(base64 + pad));
-    return json?.aal || null;
-  } catch {
-    return null;
-  }
+function isSessionRevokedError(err) {
+  const code = String(err?.code || "").toLowerCase();
+  const name = String(err?.name || "");
+  const status = Number(err?.status || 0);
+  return (
+    name === "AuthSessionMissingError" ||
+    code === "session_not_found" ||
+    code === "refresh_token_not_found" ||
+    code === "invalid_grant" ||
+    status === 401 ||
+    status === 403
+  );
 }
 
 const useAuthStore = create((set, get) => ({
@@ -26,19 +36,29 @@ const useAuthStore = create((set, get) => ({
   loading: false,
   initializing: true,
   error: null,
+  recordedToken: null,
 
   assurance: null,
   checkSession: async () => {
+    if (pendingCheckTimer) {
+      clearTimeout(pendingCheckTimer);
+      pendingCheckTimer = null;
+    }
     const session = get().session;
     if (!session) return;
     const id = ++assuranceRequest;
     const readWithRetry = async () => {
-      try {
-        return await readAssurance(supabase.auth.mfa);
-      } catch {
-        await new Promise((r) => setTimeout(r, 600));
-        return readAssurance(supabase.auth.mfa);
+      let lastError;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          return await readAssurance(supabase.auth.mfa);
+        } catch (err) {
+          lastError = err;
+          if (isSessionRevokedError(err) || attempt === 2) throw err;
+          await new Promise((r) => setTimeout(r, attempt === 0 ? 450 : 1200));
+        }
       }
+      throw lastError;
     };
     try {
       const assurance = await readWithRetry();
@@ -64,14 +84,37 @@ const useAuthStore = create((set, get) => ({
           }
         });
       }
-    } catch {
+    } catch (err) {
       if (id !== assuranceRequest || get().session?.user?.id !== session.user.id) return;
-      // Do not lock out an already-verified AAL2 session on a transient network hiccup.
+      // Do not lock out an already-verified AAL2 session on a transient /auth/v1/user hiccup.
+      // Never bypass for AAL1 or when Supabase explicitly reports a revoked/invalid session.
       const prev = get().assurance;
-      const jwtAal = decodeJwtAal(get().session?.access_token);
-      if (prev && !prev.required && !prev.error && jwtAal === "aal2") {
-        set({ initializing: false });
-        return;
+      const activeSession = get().session;
+      const jwtAal = decodeJwtAal(activeSession?.access_token);
+      if (!isSessionRevokedError(err) && jwtAal === "aal2" && isJwtUnexpired(activeSession?.access_token)) {
+        if (prev && !prev.required && !prev.error && get().profile?.id === activeSession.user.id) {
+          set({ initializing: false });
+          return;
+        }
+        // Server-authoritative verification: my_marketplace_profile() enforces active
+        // auth.sessions + aal2 in Postgres. Only recover if the database accepts the token.
+        const loadedProfile = await get().fetchProfile(activeSession.user.id);
+        if (id !== assuranceRequest || get().session?.user?.id !== activeSession.user.id) return;
+        if (loadedProfile) {
+          const fallbackFactors = prev?.factors?.length
+            ? prev.factors
+            : extractVerifiedTotpFactors(activeSession.user);
+          set({
+            assurance: {
+              factors: fallbackFactors,
+              required: false,
+              level: "aal2",
+              error: false,
+            },
+            initializing: false,
+          });
+          return;
+        }
       }
       set({ initializing: false, assurance: { error: true }, profile: null });
     }
@@ -79,82 +122,147 @@ const useAuthStore = create((set, get) => ({
 
   initialize: () => {
     // Supabase persists the session. Do not rehydrate an old profile or cached role.
-    localStorage.removeItem("arcane_auth_storage");
+    try {
+      localStorage.removeItem("arcane_auth_storage");
+    } catch {
+      // Ignore storage access errors
+    }
     let active = true;
-    let timer;
+    let recoveryAttempted = false;
+
+    const applySession = (event, session) => {
+      if (!active) return;
+      if (pendingCheckTimer) {
+        clearTimeout(pendingCheckTimer);
+        pendingCheckTimer = null;
+      }
+      ++assuranceRequest;
+      const next = resolveAuthTransition({
+        event,
+        session,
+        prevState: get(),
+      });
+      set({
+        session: next.session,
+        user: next.user,
+        profile: next.profile,
+        assurance: next.assurance,
+        initializing: next.initializing,
+        ...(next.user ? {} : { recordedToken: null }),
+      });
+      if (next.shouldCheckSession) {
+        pendingCheckTimer = setTimeout(() => {
+          pendingCheckTimer = null;
+          if (active) get().checkSession();
+        }, 0);
+      }
+    };
+
+    const recoverPersistedSession = async () => {
+      if (!active || recoveryAttempted) return;
+      recoveryAttempted = true;
+      const recoveryId = ++assuranceRequest;
+      // Give any sibling tab finishing a concurrent refresh a brief moment to commit to storage.
+      await new Promise((r) => setTimeout(r, 350));
+      if (!active || recoveryId !== assuranceRequest || get().user) return;
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!active || recoveryId !== assuranceRequest || get().user) return;
+        if (data?.session?.user) {
+          applySession("INITIAL_SESSION", data.session);
+          return;
+        }
+        if (typeof localStorage !== "undefined" && hasStoredRefreshSession(localStorage, AUTH_STORAGE_KEY)) {
+          const { data: refreshed } = await supabase.auth.refreshSession();
+          if (!active || recoveryId !== assuranceRequest || get().user) return;
+          if (refreshed?.session?.user) {
+            applySession("TOKEN_REFRESHED", refreshed.session);
+            return;
+          }
+        }
+      } catch {
+        // Fall through to signed-out state if recovery fails.
+      }
+      if (!active || recoveryId !== assuranceRequest || get().user) return;
+      set({
+        user: null,
+        profile: null,
+        session: null,
+        recordedToken: null,
+        assurance: null,
+        initializing: false,
+      });
+    };
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
-      clearTimeout(timer);
-      ++assuranceRequest;
       const user = session?.user;
       if (!user) {
-        set({
-          user: null,
-          profile: null,
-          session: null,
-          recordedToken: null,
-          assurance: null,
-          initializing: false,
-        });
+        // If GoTrue emitted INITIAL_SESSION(null) due to a transient refresh failure or
+        // cross-tab AuthRefreshDiscardedError while a refresh_token is still persisted in
+        // localStorage, attempt one clean recovery before redirecting the user to /login.
+        if (
+          event === "INITIAL_SESSION" &&
+          !recoveryAttempted &&
+          typeof localStorage !== "undefined" &&
+          hasStoredRefreshSession(localStorage, AUTH_STORAGE_KEY)
+        ) {
+          set({ initializing: true });
+          void recoverPersistedSession();
+          return;
+        }
+        applySession(event, null);
         return;
       }
-      const sameUser = get().user?.id === user.id;
-      const sameToken = sameUser && get().session?.access_token === session.access_token;
-      const jwtAal = decodeJwtAal(session.access_token);
-      const prevAssurance = get().assurance;
-
-      // Supabase GoTrue v2 re-emits SIGNED_IN and TOKEN_REFRESHED on tab focus and silent
-      // token rotations. Never wipe a verified AAL2 session or re-trigger the 2FA screen.
-      const mfaJustVerified = event === "MFA_CHALLENGE_VERIFIED" && sameUser;
-      const verifiedSameUser =
-        sameUser &&
-        prevAssurance &&
-        !prevAssurance.required &&
-        !prevAssurance.error &&
-        (sameToken ||
-          event === "TOKEN_REFRESHED" ||
-          event === "USER_UPDATED" ||
-          (event === "SIGNED_IN" && (jwtAal === "aal2" || prevAssurance.factors?.length === 0)));
-
-      const nextAssurance = mfaJustVerified
-        ? {
-            ...(prevAssurance || {}),
-            level: jwtAal || "aal2",
-            required: false,
-            error: false,
-          }
-        : verifiedSameUser
-          ? {
-              ...prevAssurance,
-              level: jwtAal || prevAssurance.level,
-            }
-          : null;
-
-      set({
-        session,
-        user,
-        profile: nextAssurance && get().profile ? get().profile : null,
-        assurance: nextAssurance,
-        initializing: !nextAssurance,
-      });
-      timer = setTimeout(() => {
-        if (active) get().checkSession();
-      }, 0);
+      recoveryAttempted = false;
+      applySession(event, session);
     });
+
+    // Cross-tab fallback sync in case BroadcastChannel misses a sibling tab's refresh or 2FA upgrade.
+    const handleStorageSync = (e) => {
+      if (!active || e.key !== AUTH_STORAGE_KEY) return;
+      if (!e.newValue) {
+        if (get().user) applySession("SIGNED_OUT", null);
+        return;
+      }
+      supabase.auth
+        .getSession()
+        .then(({ data }) => {
+          if (!active) return;
+          const incoming = data?.session;
+          if (
+            incoming?.user &&
+            incoming.access_token !== get().session?.access_token
+          ) {
+            applySession("TOKEN_REFRESHED", incoming);
+          }
+        })
+        .catch(() => {});
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("storage", handleStorageSync);
+    }
+
     return () => {
       active = false;
       ++assuranceRequest;
-      clearTimeout(timer);
+      if (pendingCheckTimer) {
+        clearTimeout(pendingCheckTimer);
+        pendingCheckTimer = null;
+      }
+      if (typeof window !== "undefined") {
+        window.removeEventListener("storage", handleStorageSync);
+      }
       subscription.unsubscribe();
     };
   },
 
   // The profile is authoritative. A historical inquiry cannot grant a role.
   fetchProfile: async (userId) => {
-    if (!userId) return;
-    try {
+    if (!userId) return null;
+    const loadOnce = async () => {
       let { data, error } = await supabase.rpc("my_marketplace_profile");
       // During a rolling release the previous database may not expose the RPC yet.
       // Never fall back after an authorization failure or an empty response.
@@ -169,13 +277,31 @@ const useAuthStore = create((set, get) => ({
       }
       if (error || data?.id !== userId)
         throw error || new Error("Account verification required");
-      if (get().user?.id !== userId) return;
+      return data;
+    };
+
+    try {
+      let data;
+      try {
+        data = await loadOnce();
+      } catch (firstErr) {
+        if (isSessionRevokedError(firstErr)) throw firstErr;
+        await new Promise((r) => setTimeout(r, 500));
+        data = await loadOnce();
+      }
+      if (get().user?.id !== userId) return null;
       const updatedProfile = { ...data, is_seller_verified: verifiedSeller(data) };
       set({ profile: updatedProfile });
       return updatedProfile;
     } catch (err) {
-      if (get().user?.id === userId) set({ profile: null });
+      // Preserve an already-loaded profile on transient background refresh hiccups
+      // so tab focus never kicks the user to "Profile unavailable".
+      const existing = get().profile;
+      if (get().user?.id === userId && (!existing || existing.id !== userId || isSessionRevokedError(err))) {
+        set({ profile: null });
+      }
       console.error("Error in fetchProfile:", err);
+      return null;
     }
   },
 

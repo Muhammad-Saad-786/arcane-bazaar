@@ -1,29 +1,63 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
-async function getToken() {
+async function getToken(forceRefresh = false) {
+  if (forceRefresh) {
+    const { data, error } = await supabase.auth.refreshSession();
+    if (error || !data?.session?.access_token) {
+      throw new Error("Sign in again to access the admin console.");
+    }
+    return data.session.access_token;
+  }
   const { data, error } = await supabase.auth.getSession();
   if (error || !data?.session?.access_token) {
-    throw new Error("Sign in again to access the admin console.");
+    const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError || !refreshed?.session?.access_token) {
+      throw new Error("Sign in again to access the admin console.");
+    }
+    return refreshed.session.access_token;
   }
   return data.session.access_token;
 }
 
+async function fetchWithRefreshRetry(url, init) {
+  const token = await getToken(false);
+  const run = (bearer) =>
+    fetch(url, {
+      ...init,
+      headers: {
+        ...(init.headers || {}),
+        Authorization: `Bearer ${bearer}`,
+      },
+      credentials: "same-origin",
+    });
+
+  let res = await run(token);
+  let data = await res.json().catch(() => null);
+  if (
+    res.status === 401 &&
+    (data?.code === "SESSION_INVALID" || data?.code === "AUTH_REQUIRED")
+  ) {
+    try {
+      const freshToken = await getToken(true);
+      res = await run(freshToken);
+      data = await res.json().catch(() => null);
+    } catch {
+      // Surface original 401 response if refresh fails.
+    }
+  }
+  return { res, data };
+}
+
 export async function adminGet(module, params = {}) {
-  const token = await getToken();
   const qs = new URLSearchParams({ module });
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
   }
-  const res = await fetch(`/api/admin?${qs.toString()}`, {
+  const { res, data } = await fetchWithRefreshRetry(`/api/admin?${qs.toString()}`, {
     method: "GET",
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    credentials: "same-origin",
+    headers: { Accept: "application/json" },
   });
-  const data = await res.json().catch(() => null);
   if (!res.ok) {
     const err = new Error(data?.error || "Admin request failed.");
     err.status = res.status;
@@ -47,18 +81,14 @@ export function invalidateAdminCache(modulePrefix = null) {
 }
 
 export async function adminPost(module, payload = {}) {
-  const token = await getToken();
-  const res = await fetch("/api/admin", {
+  const { res, data } = await fetchWithRefreshRetry("/api/admin", {
     method: "POST",
     headers: {
       Accept: "application/json",
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({ module, ...payload }),
-    credentials: "same-origin",
   });
-  const data = await res.json().catch(() => null);
   if (!res.ok) {
     const err = new Error(
       data?.error ||

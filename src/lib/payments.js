@@ -2,43 +2,73 @@ import { supabase } from "./supabase";
 
 const STRIPE_CHECKOUT_ORIGIN = "https://checkout.stripe.com/";
 
-async function getAccessToken() {
+async function getAccessToken(forceRefresh = false) {
+  if (forceRefresh) {
+    const { data, error } = await supabase.auth.refreshSession();
+    if (error || !data?.session?.access_token) {
+      throw new Error("Please sign in again to continue.");
+    }
+    return data.session.access_token;
+  }
   const { data, error } = await supabase.auth.getSession();
   if (error || !data?.session?.access_token) {
-    throw new Error("Please sign in again to continue.");
+    const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError || !refreshed?.session?.access_token) {
+      throw new Error("Please sign in again to continue.");
+    }
+    return refreshed.session.access_token;
   }
   return data.session.access_token;
 }
 
 async function apiRequest(path, { method = "GET", body = null, auth = true } = {}) {
-  const headers = {
-    Accept: "application/json",
+  const buildHeaders = async (forceRefresh = false) => {
+    const headers = {
+      Accept: "application/json",
+    };
+    if (body !== null) {
+      headers["Content-Type"] = "application/json";
+    }
+    if (auth) {
+      const token = await getAccessToken(forceRefresh);
+      headers.Authorization = `Bearer ${token}`;
+    }
+    return headers;
   };
-  if (body !== null) {
-    headers["Content-Type"] = "application/json";
-  }
-  if (auth) {
-    const token = await getAccessToken();
-    headers.Authorization = `Bearer ${token}`;
-  }
 
-  let response;
-  try {
-    response = await fetch(path, {
-      method,
-      headers,
-      body: body !== null ? JSON.stringify(body) : undefined,
-      credentials: "same-origin",
-    });
-  } catch {
-    throw new Error("Payment service is unreachable. Please check your connection.");
-  }
+  const execute = async (forceRefresh = false) => {
+    const headers = await buildHeaders(forceRefresh);
+    let response;
+    try {
+      response = await fetch(path, {
+        method,
+        headers,
+        body: body !== null ? JSON.stringify(body) : undefined,
+        credentials: "same-origin",
+      });
+    } catch {
+      throw new Error("Payment service is unreachable. Please check your connection.");
+    }
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+    return { response, data };
+  };
 
-  let data;
-  try {
-    data = await response.json();
-  } catch {
-    data = null;
+  let { response, data } = await execute(false);
+  if (
+    auth &&
+    response.status === 401 &&
+    (data?.code === "SESSION_INVALID" || data?.code === "AUTH_REQUIRED")
+  ) {
+    try {
+      ({ response, data } = await execute(true));
+    } catch {
+      // Keep original 401 response if refresh fails.
+    }
   }
 
   if (!response.ok) {

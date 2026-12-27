@@ -135,7 +135,7 @@ export default function UserMenu() {
                 <Link
                   to="/dashboard/wallet"
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center justify-between p-3 rounded-xl bg-arcane-surface hover:border-arcane-gold/40 border border-transparent transition-colors"
+                  className="flex items-center justify-between p-3 rounded-xl bg-arcane-elevated hover:border-arcane-gold/40 border border-arcane-border transition-colors"
                 >
                   <div>
                     <span className="text-xs text-text-secondary block">

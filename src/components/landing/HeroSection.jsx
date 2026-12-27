@@ -16,6 +16,7 @@ export default function HeroSection() {
     <section className="section-container pt-4 sm:pt-6">
       <div
         dir="ltr"
+        data-surface="dark"
         className="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-[#19142b]"
       >
         <img

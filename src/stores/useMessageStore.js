@@ -2,6 +2,7 @@ import { watchRows } from "../lib/realtime";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
+import useThemeStore from "./useThemeStore";
 
 let messageSubscription = null;
 let threadRequest = 0;
@@ -224,12 +225,20 @@ const useMessageStore = create((set, get) => ({
         } else {
           // Increment unread and display toast banner
           set((state) => ({ unreadCount: state.unreadCount + 1 }));
+          const isLight = useThemeStore.getState().theme === "light";
           toast("You have a new message!", {
-            style: {
-              background: "#1E1D24",
-              color: "#fff",
-              border: "1px solid #2A2932",
-            },
+            style: isLight
+              ? {
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  border: "1px solid #e2e8f0",
+                  boxShadow: "0 10px 24px -6px rgba(15, 23, 42, 0.14)",
+                }
+              : {
+                  background: "#1E1D24",
+                  color: "#fff",
+                  border: "1px solid #2A2932",
+                },
           });
         }
 

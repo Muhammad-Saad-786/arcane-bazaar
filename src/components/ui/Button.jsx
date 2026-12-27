@@ -2,9 +2,9 @@ import { motion } from "framer-motion";
 
 const variants = {
   primary: "bg-arcane-purple text-white hover:bg-arcane-purple-hover",
-  gold: "bg-arcane-gold text-arcane-dark hover:bg-arcane-gold-light",
+  gold: "bg-[#f59e0b] text-[#111827] hover:bg-[#fbbf24]",
   ghost:
-    "border border-arcane-border text-text-secondary hover:border-arcane-purple/50 hover:text-white hover:bg-arcane-purple/10",
+    "border border-arcane-border text-text-secondary hover:border-arcane-purple/50 hover:text-text-primary hover:bg-arcane-purple/10",
   danger: "bg-danger text-white hover:bg-red-600",
 };
 

@@ -8,48 +8,63 @@ import Spinner from "../components/ui/Spinner";
 export default function AuthCallback() {
   const navigate = useNavigate();
   const from = returnTo(new URLSearchParams(window.location.search).get("next"));
-  const { fetchProfile } = useAuthStore();
-  const [status, setStatus] = useState("Processing...");
+  const { user, profile, assurance, initializing } = useAuthStore();
+  const [status, setStatus] = useState("Completing sign in...");
+
+  // Once auth initialization & 2FA assurance succeed, redirect to the intended destination.
+  useEffect(() => {
+    if (user && !initializing && assurance && !assurance.required && !assurance.error) {
+      navigate(profile?.banned ? "/safety" : from, { replace: true });
+    }
+  }, [user, profile, assurance, initializing, navigate, from]);
 
   useEffect(() => {
-    // Supabase OAuth puts the tokens in the URL hash
-    const handleAuth = async () => {
-      try {
-        // If hash exists with access_token, Supabase will handle it
-        const { data } = await supabase.auth.getSession();
+    let active = true;
+    let fallbackTimer;
 
+    const verifyCallback = async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!active) return;
         if (data.session?.user) {
-          setStatus("Loading profile...");
-          await fetchProfile(data.session.user.id);
-          navigate(from, { replace: true });
-        } else {
-          // Try to exchange the code
-          setStatus("Exchanging code...");
-          setTimeout(async () => {
-            const { data: retryData } = await supabase.auth.getSession();
-            if (retryData.session?.user) {
-              await fetchProfile(retryData.session.user.id);
-              navigate(from, { replace: true });
-            } else {
-              setStatus("Failed. Redirecting...");
-              setTimeout(() => navigate("/login"), 2000);
-            }
-          }, 2000);
+          setStatus("Verifying session...");
+          return;
         }
+        setStatus("Finishing authentication...");
+        fallbackTimer = setTimeout(async () => {
+          const { data: retryData } = await supabase.auth.getSession();
+          if (!active) return;
+          if (!retryData.session?.user && !useAuthStore.getState().user) {
+            setStatus("Sign-in link expired. Redirecting...");
+            setTimeout(() => {
+              if (active && !useAuthStore.getState().user) {
+                navigate("/login", { replace: true });
+              }
+            }, 1500);
+          }
+        }, 4000);
       } catch (err) {
-        console.error("Error:", err);
-        setStatus("Error: " + err.message);
+        if (!active) return;
+        console.error("Auth callback error:", err);
+        setStatus("Unable to complete sign in. Redirecting...");
+        fallbackTimer = setTimeout(() => {
+          if (active) navigate("/login", { replace: true });
+        }, 2000);
       }
     };
 
-    handleAuth();
-  }, [navigate, fetchProfile, from]);
+    verifyCallback();
+    return () => {
+      active = false;
+      clearTimeout(fallbackTimer);
+    };
+  }, [navigate]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center">
+    <div className="min-h-screen flex items-center justify-center bg-arcane-dark">
       <div className="text-center">
         <Spinner size="lg" />
-        <p className="mt-4 text-text-muted">Completing sign in...</p>
+        <p className="mt-4 text-text-secondary">Completing sign in...</p>
         <p className="text-xs text-text-muted mt-2">{status}</p>
       </div>
     </div>

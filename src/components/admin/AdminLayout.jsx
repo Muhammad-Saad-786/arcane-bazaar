@@ -170,7 +170,7 @@ function GlobalSearchModal({ open, onClose }) {
                       key={u.id}
                       type="button"
                       onClick={() => go(u.verified_seller ? "/admin/sellers" : "/admin/buyers")}
-                      className="w-full px-2.5 py-2 rounded-lg flex justify-between hover:bg-white/5 text-left cursor-pointer"
+                      className="adm-search-item w-full px-2.5 py-2 rounded-lg flex justify-between text-left cursor-pointer"
                     >
                       <span className="font-medium">{u.username || u.email}</span>
                       <span style={{ color: "var(--adm-text-3)" }}>{u.email}</span>
@@ -188,7 +188,7 @@ function GlobalSearchModal({ open, onClose }) {
                       key={o.id}
                       type="button"
                       onClick={() => go("/admin/orders")}
-                      className="w-full px-2.5 py-2 rounded-lg flex justify-between hover:bg-white/5 text-left cursor-pointer"
+                      className="adm-search-item w-full px-2.5 py-2 rounded-lg flex justify-between text-left cursor-pointer"
                     >
                       <span className="font-mono">#{o.id.slice(0, 8)} · {o.status}</span>
                       <span className="tabular-nums">{fmtUsd(o.amount)}</span>
@@ -206,7 +206,7 @@ function GlobalSearchModal({ open, onClose }) {
                       key={l.id}
                       type="button"
                       onClick={() => go("/admin/listings")}
-                      className="w-full px-2.5 py-2 rounded-lg flex justify-between hover:bg-white/5 text-left cursor-pointer"
+                      className="adm-search-item w-full px-2.5 py-2 rounded-lg flex justify-between text-left cursor-pointer"
                     >
                       <span className="truncate pr-3">{l.title}</span>
                       <span className="tabular-nums shrink-0">{fmtUsd(l.price)}</span>
@@ -224,7 +224,7 @@ function GlobalSearchModal({ open, onClose }) {
                       key={s.id}
                       type="button"
                       onClick={() => go("/admin/payments")}
-                      className="w-full px-2.5 py-2 rounded-lg flex justify-between hover:bg-white/5 text-left cursor-pointer"
+                      className="adm-search-item w-full px-2.5 py-2 rounded-lg flex justify-between text-left cursor-pointer"
                     >
                       <span className="font-mono truncate pr-3">{s.stripe_checkout_session_id || s.id}</span>
                       <span className="tabular-nums shrink-0">{fmtUsd(s.amount_usd)} · {s.status}</span>

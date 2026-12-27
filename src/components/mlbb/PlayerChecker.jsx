@@ -83,7 +83,7 @@ export default function PlayerChecker() {
   const [randomCharImage] = useState(() => characterImages[Math.floor(Math.random() * characterImages.length)]);
 
   return (
-    <div className="min-h-screen w-full relative">
+    <div data-surface="dark" className="min-h-screen w-full relative">
       {/* Background with gradient overlay */}
       <div className="absolute inset-0 bg-black">
         <div className="absolute inset-0 bg-gradient-to-b from-purple-900/20 via-black to-black" />

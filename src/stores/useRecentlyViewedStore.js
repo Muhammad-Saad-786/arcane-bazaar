@@ -1,6 +1,14 @@
 import { listingFields } from "../lib/listingFields";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
+import useAuthStore from "./useAuthStore";
+
+async function resolveCurrentUser() {
+  const storeUser = useAuthStore.getState().user;
+  if (storeUser) return storeUser;
+  const { data } = await supabase.auth.getSession();
+  return data?.session?.user || null;
+}
 
 const useRecentlyViewedStore = create((set) => ({
   items: [],
@@ -8,9 +16,7 @@ const useRecentlyViewedStore = create((set) => ({
 
   // Add to recently viewed
   addToRecentlyViewed: async (listingId) => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await resolveCurrentUser();
     if (!user) {
       // Fallback to localStorage for non-logged-in users
       const saved = JSON.parse(
@@ -45,9 +51,7 @@ const useRecentlyViewedStore = create((set) => ({
     set({ loading: true });
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await resolveCurrentUser();
 
       if (!user) {
         // Load from localStorage

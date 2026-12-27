@@ -27,26 +27,36 @@
 }
 
 .admin-shell[data-theme="light"] {
-  --adm-bg: #f8fafc;
+  --adm-bg: #f4f6fa;
   --adm-surface: #ffffff;
   --adm-elevated: #f1f5f9;
-  --adm-hover: rgba(15, 23, 42, 0.04);
+  --adm-hover: rgba(15, 23, 42, 0.045);
   --adm-border: #e2e8f0;
   --adm-border-strong: #cbd5e1;
   --adm-text: #0f172a;
-  --adm-text-2: #475569;
+  --adm-text-2: #334155;
   --adm-text-3: #64748b;
-  --adm-accent: #d97706;
+  --adm-accent: #b45309;
   --adm-accent-fg: #ffffff;
-  --adm-accent-soft: rgba(217, 119, 6, 0.11);
-  --adm-success: #059669;
-  --adm-success-soft: rgba(5, 150, 105, 0.1);
-  --adm-danger: #e11d48;
-  --adm-danger-soft: rgba(225, 29, 72, 0.1);
-  --adm-info: #0284c7;
-  --adm-info-soft: rgba(2, 132, 199, 0.1);
+  --adm-accent-soft: rgba(180, 83, 9, 0.1);
+  --adm-success: #047857;
+  --adm-success-soft: rgba(4, 120, 87, 0.1);
+  --adm-danger: #be123c;
+  --adm-danger-soft: rgba(190, 18, 60, 0.1);
+  --adm-info: #0369a1;
+  --adm-info-soft: rgba(3, 105, 161, 0.1);
 
   color-scheme: light;
+}
+
+.admin-shell[data-theme="light"] .adm-card {
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.05),
+    0 1px 2px -1px rgba(15, 23, 42, 0.03);
+}
+
+.adm-search-item:hover {
+  background: var(--adm-hover);
 }
 
 .adm-card {

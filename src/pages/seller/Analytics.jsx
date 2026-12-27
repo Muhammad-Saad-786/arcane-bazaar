@@ -167,7 +167,7 @@ export default function Analytics() {
                   style={{ height: (100 * day.cents) / peak + "%" }}
                 >
                   <span
-                    className="hidden group-hover:block group-focus:block absolute bottom-full mb-2 z-10 bg-black text-xs rounded-lg p-2 whitespace-nowrap"
+                    className="hidden group-hover:block group-focus:block absolute bottom-full mb-2 z-10 bg-black text-white text-xs rounded-lg p-2 whitespace-nowrap shadow-lg"
                     style={day.date > analytics.days[14].date ? { right: 0 } : { left: 0 }}
                   >
                     {day.date} · ${(day.cents / 100).toFixed(2)}

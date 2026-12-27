@@ -142,7 +142,9 @@ function App() {
               ? {
                   background: "#ffffff",
                   color: "#0f172a",
-                  border: "1px solid #d9dee8",
+                  border: "1px solid #e2e8f0",
+                  boxShadow:
+                    "0 12px 28px -6px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.05)",
                 }
               : {
                   background: "#1E1D24",

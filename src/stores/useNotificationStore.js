@@ -2,6 +2,7 @@ import { watchRows } from "../lib/realtime";
 import { create } from "zustand";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
+import useThemeStore from "./useThemeStore";
 
 let notificationSubscription = null;
 let subscribedUserId = null;
@@ -40,15 +41,24 @@ function playNotificationChime() {
 function showLiveNotificationToast(newNotif) {
   const title = newNotif.title || "New notification";
   const detail = newNotif.message ? `${title} — ${newNotif.message}` : title;
+  const isLight = useThemeStore.getState().theme === "light";
   toast(detail, {
     id: `notif-${newNotif.id}`,
     duration: 5000,
-    style: {
-      background: "#1E1D24",
-      color: "#fff",
-      border: "1px solid rgba(245, 158, 11, 0.45)",
-      fontSize: "13px",
-    },
+    style: isLight
+      ? {
+          background: "#ffffff",
+          color: "#0f172a",
+          border: "1px solid rgba(180, 83, 9, 0.35)",
+          boxShadow: "0 10px 24px -6px rgba(15, 23, 42, 0.14)",
+          fontSize: "13px",
+        }
+      : {
+          background: "#1E1D24",
+          color: "#fff",
+          border: "1px solid rgba(245, 158, 11, 0.45)",
+          fontSize: "13px",
+        },
   });
 }
 

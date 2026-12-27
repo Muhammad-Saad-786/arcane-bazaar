@@ -5,6 +5,7 @@ import { orderRequest, transitionOrder } from "../lib/orders";
 import { requestCardRefund, triggerOrderEmail } from "../lib/payments";
 import useWalletStore from "./useWalletStore";
 import useAuthStore from "./useAuthStore";
+import useThemeStore from "./useThemeStore";
 import toast from "react-hot-toast";
 
 let orderSubscription = null;
@@ -124,12 +125,20 @@ const useOrderStore = create((set, get) => ({
         if (payload.eventType === "UPDATE") {
           const updated = payload.new;
           if (updated.status === "delivered") {
+            const isLight = useThemeStore.getState().theme === "light";
             toast("Your order has been marked as Delivered! Please inspect.", {
-              style: {
-                background: "#1E1D24",
-                color: "#fff",
-                border: "1px solid #2A2932",
-              },
+              style: isLight
+                ? {
+                    background: "#ffffff",
+                    color: "#0f172a",
+                    border: "1px solid #e2e8f0",
+                    boxShadow: "0 10px 24px -6px rgba(15, 23, 42, 0.14)",
+                  }
+                : {
+                    background: "#1E1D24",
+                    color: "#fff",
+                    border: "1px solid #2A2932",
+                  },
             });
           }
         }
