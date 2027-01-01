@@ -1,7 +1,7 @@
+import { observeLogin, hasSavedLogin } from "../lib/sessionRestore";
 import {
   decodeJwtAal,
   extractVerifiedTotpFactors,
-  hasStoredRefreshSession,
   isJwtUnexpired,
   readAssurance,
   resolveAuthTransition,
@@ -11,7 +11,6 @@ import { verifiedSeller } from "../lib/safety";
 import { supabase } from "../lib/supabase";
 import toast from "react-hot-toast";
 
-const AUTH_STORAGE_KEY = "zaza-auth-token";
 let assuranceRequest = 0;
 let pendingCheckTimer = null;
 
@@ -35,6 +34,8 @@ const useAuthStore = create((set, get) => ({
   session: null,
   loading: false,
   initializing: true,
+  restoring: typeof window !== "undefined" && hasSavedLogin(window),
+  restoreDelayed: false,
   error: null,
   recordedToken: null,
 
@@ -128,7 +129,6 @@ const useAuthStore = create((set, get) => ({
       // Ignore storage access errors
     }
     let active = true;
-    let recoveryAttempted = false;
 
     const applySession = (event, session) => {
       if (!active) return;
@@ -143,6 +143,8 @@ const useAuthStore = create((set, get) => ({
         prevState: get(),
       });
       set({
+        restoring: false,
+        restoreDelayed: false,
         session: next.session,
         user: next.user,
         profile: next.profile,
@@ -158,104 +160,24 @@ const useAuthStore = create((set, get) => ({
       }
     };
 
-    const recoverPersistedSession = async () => {
-      if (!active || recoveryAttempted) return;
-      recoveryAttempted = true;
-      const recoveryId = ++assuranceRequest;
-      // Give any sibling tab finishing a concurrent refresh a brief moment to commit to storage.
-      await new Promise((r) => setTimeout(r, 350));
-      if (!active || recoveryId !== assuranceRequest || get().user) return;
-      try {
-        const { data } = await supabase.auth.getSession();
-        if (!active || recoveryId !== assuranceRequest || get().user) return;
-        if (data?.session?.user) {
-          applySession("INITIAL_SESSION", data.session);
-          return;
-        }
-        if (typeof localStorage !== "undefined" && hasStoredRefreshSession(localStorage, AUTH_STORAGE_KEY)) {
-          const { data: refreshed } = await supabase.auth.refreshSession();
-          if (!active || recoveryId !== assuranceRequest || get().user) return;
-          if (refreshed?.session?.user) {
-            applySession("TOKEN_REFRESHED", refreshed.session);
-            return;
-          }
-        }
-      } catch {
-        // Fall through to signed-out state if recovery fails.
-      }
-      if (!active || recoveryId !== assuranceRequest || get().user) return;
-      set({
-        user: null,
-        profile: null,
-        session: null,
-        recordedToken: null,
-        assurance: null,
-        initializing: false,
-      });
-    };
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!active) return;
-      const user = session?.user;
-      if (!user) {
-        // If GoTrue emitted INITIAL_SESSION(null) due to a transient refresh failure or
-        // cross-tab AuthRefreshDiscardedError while a refresh_token is still persisted in
-        // localStorage, attempt one clean recovery before redirecting the user to /login.
-        if (
-          event === "INITIAL_SESSION" &&
-          !recoveryAttempted &&
-          typeof localStorage !== "undefined" &&
-          hasStoredRefreshSession(localStorage, AUTH_STORAGE_KEY)
-        ) {
-          set({ initializing: true });
-          void recoverPersistedSession();
-          return;
-        }
-        applySession(event, null);
-        return;
-      }
-      recoveryAttempted = false;
-      applySession(event, session);
+    const unsubscribe = observeLogin(supabase.auth, window, applySession, (delayed) => {
+      set({ initializing: true, restoring: true, restoreDelayed: delayed });
     });
 
-    // Cross-tab fallback sync in case BroadcastChannel misses a sibling tab's refresh or 2FA upgrade.
-    const handleStorageSync = (e) => {
-      if (!active || e.key !== AUTH_STORAGE_KEY) return;
-      if (!e.newValue) {
-        if (get().user) applySession("SIGNED_OUT", null);
-        return;
-      }
-      supabase.auth
-        .getSession()
-        .then(({ data }) => {
-          if (!active) return;
-          const incoming = data?.session;
-          if (
-            incoming?.user &&
-            incoming.access_token !== get().session?.access_token
-          ) {
-            applySession("TOKEN_REFRESHED", incoming);
-          }
-        })
-        .catch(() => {});
+    const retryVerification = () => {
+      if (get().session && get().assurance?.error) void get().checkSession();
     };
-    if (typeof window !== "undefined") {
-      window.addEventListener("storage", handleStorageSync);
-    }
+    window.addEventListener("online", retryVerification);
 
     return () => {
+      window.removeEventListener("online", retryVerification);
       active = false;
       ++assuranceRequest;
       if (pendingCheckTimer) {
         clearTimeout(pendingCheckTimer);
         pendingCheckTimer = null;
       }
-      if (typeof window !== "undefined") {
-        window.removeEventListener("storage", handleStorageSync);
-      }
-      subscription.unsubscribe();
+      unsubscribe();
     };
   },
 

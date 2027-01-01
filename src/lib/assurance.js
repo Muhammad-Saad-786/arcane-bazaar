@@ -68,6 +68,7 @@ export function resolveAuthTransition({ event, session, prevState }) {
   const verifiedSameUser =
     sameUser &&
     Boolean(prevAssurance) &&
+    (prevAssurance.level !== "aal2" || jwtAal === "aal2") &&
     !prevAssurance.required &&
     !prevAssurance.error &&
     (sameToken ||
@@ -115,10 +116,12 @@ export function resolveAuthTransition({ event, session, prevState }) {
 
 export async function readAssurance(mfa) {
   const { data: level, error } = await mfa.getAuthenticatorAssuranceLevel();
-  if (error || !["aal1", "aal2"].includes(level?.currentLevel))
+  if (error) throw error;
+  if (!["aal1", "aal2"].includes(level?.currentLevel))
     throw new Error("Session unavailable");
   const { data, error: factorError } = await mfa.listFactors();
-  if (factorError || !Array.isArray(data?.all)) throw new Error("Factors unavailable");
+  if (factorError) throw factorError;
+  if (!Array.isArray(data?.all)) throw new Error("Factors unavailable");
   const enrolled = data.all.filter((f) => f.status === "verified");
   const factors = enrolled
     .filter((f) => f.factor_type === "totp")

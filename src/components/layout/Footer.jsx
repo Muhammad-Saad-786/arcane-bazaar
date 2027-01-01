@@ -47,38 +47,27 @@ const footerLinks = {
 const socialLinks = [
   {
     icon: SiDiscord,
-    href: "https://discord.gg/arcanebazaar",
+    href: "https://discord.com/users/1348012484375740427",
     label: "Discord",
     color: "hover:text-[#5865F2] hover:border-[#5865F2]/30",
   },
   {
     icon: FiYoutube,
-    href: "https://youtube.com/@arcanebazaar",
+    href: "https://youtube.com/@zaza-mlbb?si=JZgLRkMjAcrpUxlp",
     label: "Youtube",
     color: "hover:text-[#FF0000] hover:border-[#FF0000]/30",
   },
   {
     icon: FiInstagram,
-    href: "https://instagram.com/arcanebazaar",
+    href: "https://instagram.com/zazamlbb_",
     label: "Instagram",
     color: "hover:text-[#E4405F] hover:border-[#E4405F]/30",
   },
-  {
-    icon: FiTwitter,
-    href: "https://twitter.com/arcanebazaar",
-    label: "Twitter",
-    color: "hover:text-[#1DA1F2] hover:border-[#1DA1F2]/30",
-  },
+
   {
     icon: SiTiktok,
-    href: "https://tiktok.com/@arcanebazaar",
+    href: "https://tiktok.com/@_zazamlbb",
     label: "TikTok",
-    color: "hover:text-white hover:border-white/30",
-  },
-  {
-    icon: FiGithub,
-    href: "https://github.com/arcanebazaar",
-    label: "Github",
     color: "hover:text-white hover:border-white/30",
   },
 ];

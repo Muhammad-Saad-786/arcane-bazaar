@@ -91,7 +91,7 @@ const PageLoader = () => (
 );
 
 function App() {
-  const { user, session, assurance } = useAuthStore();
+  const { user, session, assurance, restoring, restoreDelayed } = useAuthStore();
   const initialize = useAuthStore((state) => state.initialize);
   const theme = useThemeStore((s) => s.theme);
   const subscribeToNotifications = useNotificationStore((s) => s.subscribeToNotifications);
@@ -154,7 +154,15 @@ function App() {
                 },
         }}
       />
-      {user && (!assurance || assurance.required || assurance.error) ? (
+      {restoring && !user ? (
+        restoreDelayed ? (
+          <main role="status" className="min-h-screen grid place-content-center gap-4 text-center px-6">
+            <h1 className="text-xl font-semibold">Reconnecting to your account</h1>
+            <p>We'll keep trying. Check your connection or try again now.</p>
+            <button className="btn-gold" onClick={() => window.location.reload()}>Try again</button>
+          </main>
+        ) : <PageLoader />
+      ) : user && (!assurance || assurance.required || assurance.error) ? (
         <Suspense fallback={<PageLoader />}>
           {!assurance ? <PageLoader /> : <SessionChallenge key={user.id} />}
         </Suspense>
