@@ -30,7 +30,8 @@ const SellerSettings = lazy(() => import("./pages/seller/SellerSettings"));
 import SupportAgent from "./components/support/SupportAgent";
 
 import Home from "./pages/Home";
-const Login = lazy(() => import("./pages/Login"));
+// Sign-in is also the landing page for expired sessions and protected deep links.
+import Login from "./pages/Login";
 const Register = lazy(() => import("./pages/Register"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));

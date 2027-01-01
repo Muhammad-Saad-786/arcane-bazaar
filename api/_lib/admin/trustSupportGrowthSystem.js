@@ -566,10 +566,10 @@ export async function mutateStaffModule({ admin, actor, body }) {
     });
     if (error) throw Object.assign(new Error(error.message), { status: 409 });
 
-    // If approved wallet_adjustment, execute atomically right now!
+    // Apply the approved adjustment and surface any ledger failure.
     if (decision === "approved" && decided.action_type === "wallet_adjustment") {
       const p = decided.payload || {};
-      await admin.rpc("admin_wallet_operation", {
+      const { error: walletError } = await admin.rpc("admin_wallet_operation", {
         p_user_id: p.userId || decided.target_user_id,
         p_op: p.op || "credit",
         p_amount: Number(p.amount || decided.amount_usd),
@@ -578,6 +578,7 @@ export async function mutateStaffModule({ admin, actor, body }) {
         p_actor_role: actor.staffRole,
         p_reason: `Dual-control approved #${decided.id.slice(0, 8)}: ${body.note.trim()}`,
       });
+      if (walletError) throw mapDatabaseError(walletError, "Wallet operation failed. Check the ledger before retrying.");
     }
     await writeAuditLog(admin, actor, {
       module: "staff", action: `approval_${decision}`, targetType: "approval",

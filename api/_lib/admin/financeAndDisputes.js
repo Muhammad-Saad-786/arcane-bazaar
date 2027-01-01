@@ -123,11 +123,12 @@ export async function mutateWalletsModule({ admin, actor, body }) {
     const reason = String(body.reason || "").trim();
     if (reason.length < 10) throw Object.assign(new Error("Audit reason required (10+ characters)"), { status: 400 });
 
-    const { data: settings } = await admin.rpc("admin_query_private", { p_table: "platform_settings", p_limit: 20, p_offset: 0 });
+    const { data: settings, error: settingsError } = await admin.rpc("admin_query_private", { p_table: "platform_settings", p_limit: 20, p_offset: 0 });
+    if (settingsError) throw mapDatabaseError(settingsError, "Could not verify approval rules.");
     const threshold = Number(settings?.escrow?.dual_control_threshold_usd ?? 250);
 
-    // Dual-control approval queue for high-value live adjustments unless Super Admin explicitly bypasses or second approver executes!
-    if (mode === "live" && ["credit", "debit"].includes(action) && amount >= threshold && !body.bypassDualControl) {
+    // Approval requirements are determined on the server.
+    if (mode === "live" && ["credit", "debit"].includes(action) && amount >= threshold) {
       const { data: reqRow, error } = await admin.rpc("admin_mutate_private", {
         p_op: "create_approval_request",
         p_payload: {
@@ -365,25 +366,31 @@ export async function mutateDisputesModule({ admin, actor, body, env }) {
       return res;
     }
 
+    if (order.status !== "disputed" || order.escrow_status !== "held") {
+      throw Object.assign(new Error("This order has no active held dispute."), { status: 409 });
+    }
+
     // Wallet refund or seller release (with audit trail).
     const mode = order.payment_mode || "live";
     if (action === "resolve_refund") {
-      await admin.rpc("admin_wallet_operation", {
+      const { error: walletError } = await admin.rpc("admin_wallet_operation", {
         p_user_id: order.buyer_id, p_op: "credit", p_amount: Number(order.amount),
         p_mode: mode, p_actor_id: actor.userId, p_actor_role: actor.staffRole,
         p_reason: `Dispute refund Order #${orderId.slice(0, 8)}: ${note.trim()}`,
       });
+      if (walletError) throw mapDatabaseError(walletError, "Wallet operation failed. Check the ledger before retrying.");
       await admin.from("orders").update({
         status: "cancelled", escrow_status: "refunded", dispute_outcome: "refund",
         dispute_summary: note.trim(), cancellation_reason: "Dispute refund", updated_at: new Date().toISOString(),
       }).eq("id", orderId);
       await admin.from("escrow_transactions").insert({ order_id: orderId, action: "refunded", performed_by: actor.userId, details: "Dispute resolved for buyer" });
     } else {
-      await admin.rpc("admin_wallet_operation", {
+      const { error: walletError } = await admin.rpc("admin_wallet_operation", {
         p_user_id: order.seller_id, p_op: "credit", p_amount: Number(order.seller_net_amount ?? order.amount),
         p_mode: mode, p_actor_id: actor.userId, p_actor_role: actor.staffRole,
         p_reason: `Dispute release Order #${orderId.slice(0, 8)}: ${note.trim()}`,
       });
+      if (walletError) throw mapDatabaseError(walletError, "Wallet operation failed. Check the ledger before retrying.");
       await admin.from("orders").update({
         status: "completed", escrow_status: "released", escrow_released_at: new Date().toISOString(),
         dispute_outcome: "release", dispute_summary: note.trim(), updated_at: new Date().toISOString(),

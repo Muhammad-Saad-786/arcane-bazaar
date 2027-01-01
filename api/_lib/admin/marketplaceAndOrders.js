@@ -325,7 +325,7 @@ export async function mutateOrder({ admin, actor, body, env }) {
 
     if (order.escrow_status !== "held") throw Object.assign(new Error("Order escrow is not held."), { status: 409 });
     const mode = order.payment_mode || "live";
-    await admin.rpc("admin_wallet_operation", {
+    const { error: walletError } = await admin.rpc("admin_wallet_operation", {
       p_user_id: order.buyer_id,
       p_op: "credit",
       p_amount: Number(order.amount),
@@ -334,6 +334,7 @@ export async function mutateOrder({ admin, actor, body, env }) {
       p_actor_role: actor.staffRole,
       p_reason: `Admin refund Order #${orderId.slice(0, 8)}: ${reason.trim()}`,
     });
+    if (walletError) throw mapDatabaseError(walletError, "Wallet operation failed. Check the ledger before retrying.");
     await admin.from("orders").update({
       status: "cancelled", escrow_status: "refunded", cancellation_reason: reason.trim().slice(0, 500), updated_at: new Date().toISOString(),
     }).eq("id", orderId);
